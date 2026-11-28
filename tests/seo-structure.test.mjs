@@ -13,6 +13,13 @@ test("the public landing page has a concise search snippet", () => {
   assert.ok(description.length <= 160);
 });
 
+test("public logo and favicon reference an existing SVG brand asset", () => {
+  const logo = read("../assets/logo.svg");
+  assert.match(home, /rel="icon" type="image\/svg\+xml" href="assets\/logo\.svg"/);
+  assert.equal((home.match(/src="assets\/logo\.svg"/g) || []).length, 2);
+  assert.match(logo, /<svg\b[^>]*viewBox="0 0 64 64"/);
+});
+
 test("the web app is noindex and uses one canonical URL for login query variants", () => {
   assert.match(app, /<meta name="robots" content="noindex,follow">/i);
   assert.match(app, /<link rel="canonical" href="https:\/\/candidaturepro\.ch\/app\/">/i);
