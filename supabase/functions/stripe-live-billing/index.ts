@@ -32,7 +32,8 @@ async function getAccountReadiness(key: string) {
   const accountResponse = await fetch("https://api.stripe.com/v1/account", { headers: { Authorization: `Bearer ${key}` } });
   if (!accountResponse.ok) return false;
   const account = await accountResponse.json();
-  if (account.livemode !== true || account.charges_enabled !== true) return false;
+  if (account.livemode !== true || account.details_submitted !== true ||
+      account.charges_enabled !== true || account.payouts_enabled !== true) return false;
 
   const priceResponse = await fetch(`https://api.stripe.com/v1/prices/${encodeURIComponent(PRICE_ID)}`, {
     headers: { Authorization: `Bearer ${key}` }
@@ -97,7 +98,7 @@ Deno.serve(async (req: Request) => {
     mode: "live", available: liveReady, portal_available: portalReady && Boolean(subscription?.customer_id),
     subscription, plan: profiles[0].plan || "free"
   }, origin);
-  if (body.action === "checkout" && !liveReady) return reply(503, { error: "Le paiement en ligne sera disponible après la validation du compte Stripe." }, origin);
+  if (body.action === "checkout" && !liveReady) return reply(503, { error: "Le paiement en ligne sera disponible après la validation du compte Stripe et l’activation des versements." }, origin);
   if (body.action === "portal" && !portalReady) return reply(503, { error: "La gestion de l’abonnement sera disponible après la configuration Stripe." }, origin);
 
   const active = subscription && ["active", "trialing", "past_due"].includes(subscription.status) &&
