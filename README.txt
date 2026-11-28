@@ -1,11 +1,13 @@
-Candidature Pro — Site commercial V3 Premium
+Candidature Pro — site web
 
-Ouvrir index.html dans un navigateur pour prévisualiser la page.
-Le bouton Télécharger utilise le lien GitHub Releases permanent :
-https://github.com/granadas/CandidaturePro-Releases/releases/latest/download/CandidaturePro_Setup_x64.exe
+Site public : https://candidaturepro.ch
 
-Fichiers :
-- index.html
-- styles.css
-- script.js
-- assets/logo.png
+Pour prévisualiser la page d’accueil, ouvrez index.html dans un navigateur.
+
+Fichiers principaux :
+- index.html : page publique
+- styles.css : styles de la page publique
+- script.js : interactions de la page publique
+- assets/logo.svg : logo et favicon
+- app/ : application web Candidature Pro
+- supabase/ : fonctions Edge et migrations de base de données
