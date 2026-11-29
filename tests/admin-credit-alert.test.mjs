@@ -4,9 +4,11 @@ import test from "node:test";
 import vm from "node:vm";
 
 const app = readFileSync(new URL("../app/app.js", import.meta.url), "utf8");
-const match = app.match(/function creditAlertState\\([\\s\\S]*?\\n  }(?=\\n\\n  function renderCreditAlert)/);
+const match = app.match(/function creditAlertState\([\s\S]*?\n  }(?=\n\n  function renderCreditAlert)/);
 assert.ok(match, "credit alert simulator must be present");
-const creditAlertState = vm.runInNewContext("(" + match[0] + "; creditAlertState)");
+const context = vm.createContext({});
+vm.runInContext(match[0], context);
+const creditAlertState = context.creditAlertState;
 const providerRows = [
   { category: "provider", label: "Geoapify", credits: 56 },
   { category: "provider", label: "Serper", credits: 9 },
