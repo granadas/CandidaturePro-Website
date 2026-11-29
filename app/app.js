@@ -2060,16 +2060,38 @@
     adminResults.append(caption);
   }
 
-  function renderCreditAlert(stats) {
-    const used = stats?.[0]?.month_credits_used;
-    if (typeof used !== "number" || !Number.isSafeInteger(used) || used < 0) return;
-    const remaining = Math.max(0, 100 - used);
-    if (remaining >= 20) return;
+  function creditAlertState(providerRows, refreshRows) {
+    const providerTotal = providerRows?.find(row =>
+      row?.category === "summary" && row?.label === "Crédits fournisseurs"
+    )?.credits;
+    const refreshTotal = refreshRows?.[0]?.month_credits_used;
+    if (!Number.isSafeInteger(providerTotal) || providerTotal < 0 ||
+        !Number.isSafeInteger(refreshTotal) || refreshTotal < 0) return null;
+    const providers = providerRows
+      .filter(row => row?.category === "provider" &&
+        typeof row.label === "string" && Number.isSafeInteger(row.credits) && row.credits >= 0)
+      .map(row => ({ label: row.label, credits: row.credits }));
+    const used = providerTotal + refreshTotal;
+    if (!Number.isSafeInteger(used)) return null;
+    return { used, remaining: Math.max(0, 100 - used), providers };
+  }
+
+  function renderCreditAlert(providerRows, refreshRows) {
+    const state = creditAlertState(providerRows, refreshRows);
+    if (!state || state.remaining > 20) return;
     const warning = document.createElement("p");
     warning.className = "admin-credit-alert";
     warning.setAttribute("role", "alert");
-    warning.textContent = "Attention : il reste " + remaining +
-      "/100 crédits Serper pour l’actualisation des offres ce mois. Seuil d’alerte : moins de 20 %.";
+    warning.textContent = "Attention : il reste " + state.remaining +
+      "/100 crédits dans l’enveloppe API mensuelle partagée. Seuil d’alerte : 20 %.";
+    if (state.providers.length) {
+      const breakdown = document.createElement("small");
+      breakdown.textContent = "Fournisseurs : " + state.providers
+        .map(provider => provider.label + " " + provider.credits)
+        .join(" · ") + " · Actualisation des offres " + (state.used -
+          state.providers.reduce((sum, provider) => sum + provider.credits, 0));
+      warning.append(document.createElement("br"), breakdown);
+    }
     adminResults.prepend(warning);
   }
 
@@ -2394,8 +2416,11 @@
         renderAdminMetrics(rows, mode === "credits");
         if (mode === "credits") {
           try {
-            const stats = await supabaseRpc("admin_job_market_refresh_statistics", {});
-            if (current()) renderCreditAlert(stats);
+            const [providerStats, refreshStats] = await Promise.all([
+              supabaseRpc("admin_get_credit_usage_statistics", { p_month: adminCurrentMonth + "-01" }),
+              supabaseRpc("admin_job_market_refresh_statistics", {})
+            ]);
+            if (current()) renderCreditAlert(providerStats, refreshStats);
           } catch { /* The normal credit breakdown stays available. */ }
         }
         return;
