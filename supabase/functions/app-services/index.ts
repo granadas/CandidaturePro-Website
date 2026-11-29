@@ -59,6 +59,17 @@ Deno.serve(async (req) => {
         return json({ message: "Service de recherche non configuré." }, 500);
       }
 
+      // Every paid internet lookup shares the same monthly allowance as the
+      // initial company search. Free accounts get three total, not three per
+      // lookup type; Premium remains unlimited.
+      const quota = await consumeCompanySearchQuota(auth);
+      if (!quota.allowed) {
+        return json({
+          message: quota.message || "Limite mensuelle de recherches atteinte.",
+          quota
+        }, 403);
+      }
+
       return json(await webSearch(action, payload, webKey, authResult.user.id), 200);
     }
 
