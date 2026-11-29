@@ -32,3 +32,10 @@ test("the Outlook Edge Function supports authenticated mail sending with Mail.Se
   assert.match(outlook, /"https:\/\/graph\.microsoft\.com\/v1\.0\/me\/messages/);
   assert.match(outlook, /provider: "outlook"/);
 });
+
+
+test("the web app cache-busts the Outlook sender code and describes it accurately", () => {
+  assert.match(html, /app\.js\?v=20261129-outlook-send/);
+  assert.match(html, /Au contrôle final, choisissez Gmail ou Outlook comme expéditeur/);
+  assert.doesNotMatch(html, /Connecter Outlook ne le sélectionne pas comme expéditeur/);
+});
