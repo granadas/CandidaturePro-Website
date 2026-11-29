@@ -67,7 +67,7 @@
     authMode = mode === "signup" ? "signup" : "signin";
     const signup = authMode === "signup", password = document.querySelector("#password");
     document.querySelector("#auth-title").textContent = signup ? "Créer un compte gratuit" : "Connexion";
-    document.querySelector("#auth-description").textContent = signup ? "Créez votre compte et commencez depuis le site." : "Retrouvez votre compte et vos candidatures depuis le site.",
+    document.querySelector("#auth-description").textContent = signup ? "Créez votre compte et commencez depuis le site." : "Retrouvez votre compte et vos candidatures depuis le site.";
     document.querySelector("#signup-confirm-wrapper").hidden = document.querySelector("#signup-notice").hidden = !signup;
     signupConfirm.disabled = !signup; signupConfirm.required = signup;
     password.value = signupConfirm.value = "";
