@@ -58,5 +58,5 @@ test("the website no longer advertises or links to a Windows app", () => {
 test("homepage demo filters identify each sample status", () => {
   const statuses = [...home.matchAll(/class="preview-row" data-demo-status="([^"]+)"/g)].map(match => match[1]);
   assert.deepEqual(statuses, ["sent", "reply", "interview"]);
-  assert.match(home, /document\.querySelectorAll\("\\[data-demo-status\\]"\)/);
+  assert.ok(home.includes('document.querySelectorAll("[data-demo-status]")'));
 });
