@@ -60,3 +60,7 @@ test("homepage demo filters identify each sample status", () => {
   assert.deepEqual(statuses, ["sent", "reply", "interview"]);
   assert.ok(home.includes('document.querySelectorAll("[data-demo-status]")'));
 });
+
+test("public landing page declares the canonical homepage URL", () => {
+  assert.match(home, /<link rel="canonical" href="https:\/\/candidaturepro\.ch\/">/i);
+});
