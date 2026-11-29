@@ -652,6 +652,16 @@
     return result;
   }
 
+  async function touchMyProfileLogin() {
+    if (!getSession()?.user?.id) return;
+    try {
+      await supabaseRpc("touch_my_profile", { p_app_version: "web-2026.11.29" });
+    } catch (error) {
+      // Tracking metadata must never prevent a user from accessing the site.
+      console.warn("Impossible de mettre à jour la dernière connexion.", error);
+    }
+  }
+
   async function invokeEdgeFunction(name, body, retry = true) {
     const generation = sessionGeneration;
     const session = await ensureSession();
@@ -4336,6 +4346,7 @@
         session = normalizeSession(result.session);
       } else session = await signIn(email, password);
       profile = null; setSession(session);
+      await touchMyProfileLogin();
       showView("dashboard"); dialog.close(); loginForm.reset(); pendingConfirmationEmail = null;
       await loadDashboard().catch(error => { document.querySelector("#account-label").textContent = error.message; });
     } catch (error) {
@@ -5236,6 +5247,7 @@
     const signupConfirmation = await window.CP_SIGNUP.complete(getSession()?.user?.email || null);
     if (signupConfirmation?.session) { profile = null; setSession(normalizeSession(signupConfirmation.session)); }
     await ensureSession();
+    await touchMyProfileLogin();
     renderAccount();
     showView("dashboard", false);
     if (!await finishOutlookConnection()) await finishGmailConnection();
