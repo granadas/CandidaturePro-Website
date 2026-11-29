@@ -42,3 +42,15 @@ test("robots.txt advertises a sitemap containing public pages only", () => {
   assert.match(sitemap, /https:\/\/candidaturepro\.ch\/privacy/);
   assert.doesNotMatch(sitemap, /\/app\/?(?:<|\s)/);
 });
+
+test("the website no longer advertises or links to a Windows app", () => {
+  const privacy = read("../privacy.html");
+  const appJs = read("../app/app.js");
+  const appReadme = read("../app/README.md");
+  assert.doesNotMatch(app, /CandidaturePro_Setup_x64\\.exe|Télécharger pour Windows|sur le site comme dans Windows/i);
+  assert.doesNotMatch(appJs, /application Windows|application de bureau|sur le site comme dans Windows|Statistiques partagées avec l’application Windows/i);
+  assert.doesNotMatch(privacy, /application Windows|stockage sécurisé de Windows|désinstallant l’application/i);
+  assert.doesNotMatch(appReadme, /téléchargement Windows|communes à Windows/i);
+  assert.match(privacy, /Candidature Pro est un service en ligne/);
+  assert.match(appReadme, /Les outils sont accessibles après connexion/);
+});
