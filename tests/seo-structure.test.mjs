@@ -54,3 +54,9 @@ test("the website no longer advertises or links to a Windows app", () => {
   assert.match(privacy, /Candidature Pro est un service en ligne/);
   assert.match(appReadme, /outils sont accessibles après connexion/);
 });
+
+test("homepage demo filters identify each sample status", () => {
+  const statuses = [...home.matchAll(/class="preview-row" data-demo-status="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(statuses, ["sent", "reply", "interview"]);
+  assert.ok(home.includes('document.querySelectorAll("[data-demo-status]")'));
+});
