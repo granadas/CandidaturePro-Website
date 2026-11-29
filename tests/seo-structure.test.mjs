@@ -60,3 +60,13 @@ test("homepage demo filters identify each sample status", () => {
   assert.deepEqual(statuses, ["sent", "reply", "interview"]);
   assert.ok(home.includes('document.querySelectorAll("[data-demo-status]")'));
 });
+
+test("public landing page declares the canonical homepage URL", () => {
+  assert.match(home, /<link rel="canonical" href="https:\/\/candidaturepro\.ch\/"\s*\/?\s*>/i);
+});
+
+test("the sitemap lastmod dates match the recently updated public pages", () => {
+  const sitemap = read("../sitemap.xml");
+  assert.match(sitemap, /<loc>https:\/\/candidaturepro\.ch\/<\/loc><lastmod>2026-11-29<\/lastmod>/);
+  assert.match(sitemap, /<loc>https:\/\/candidaturepro\.ch\/privacy<\/loc><lastmod>2026-11-29<\/lastmod>/);
+});
