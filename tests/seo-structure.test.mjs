@@ -64,3 +64,9 @@ test("homepage demo filters identify each sample status", () => {
 test("public landing page declares the canonical homepage URL", () => {
   assert.match(home, /<link rel="canonical" href="https:\/\/candidaturepro\.ch\/">/i);
 });
+
+test("the sitemap lastmod dates match the recently updated public pages", () => {
+  const sitemap = read("../sitemap.xml");
+  assert.match(sitemap, /<loc>https:\/\/candidaturepro\.ch\/<\/loc><lastmod>2026-11-29<\/lastmod>/);
+  assert.match(sitemap, /<loc>https:\/\/candidaturepro\.ch\/privacy<\/loc><lastmod>2026-11-29<\/lastmod>/);
+});
