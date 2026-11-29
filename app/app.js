@@ -67,7 +67,7 @@
     authMode = mode === "signup" ? "signup" : "signin";
     const signup = authMode === "signup", password = document.querySelector("#password");
     document.querySelector("#auth-title").textContent = signup ? "Créer un compte gratuit" : "Connexion";
-    document.querySelector("#auth-description").textContent = signup ? "Commencez dans votre navigateur. L’application Windows est facultative." : "Retrouvez votre compte Candidature Pro, sur le site comme dans Windows.";
+    document.querySelector("#auth-description").textContent = signup ? "Créez votre compte et commencez depuis le site." : "Retrouvez votre compte et vos candidatures depuis le site.";
     document.querySelector("#signup-confirm-wrapper").hidden = document.querySelector("#signup-notice").hidden = !signup;
     signupConfirm.disabled = !signup; signupConfirm.required = signup;
     password.value = signupConfirm.value = "";
@@ -737,7 +737,7 @@
     for (const id of ["profile-first-name", "profile-last-name", "profile-email"]) document.querySelector("#" + id).readOnly = locked;
     document.querySelector("#profile-identity-status").textContent = !profile ? "Vérification de l’identité…" : locked
       ? "Identité enregistrée et verrouillée. Les informations complémentaires restent modifiables."
-      : "Le prénom, le nom et l’e-mail seront verrouillés après confirmation, comme dans l’application Windows.";
+      : "Le prénom, le nom et l’e-mail seront verrouillés après confirmation.";
     document.querySelector("#profile-submit").textContent = locked ? "Enregistrer les informations complémentaires" : "Enregistrer et verrouiller mon identité";
     document.querySelector("#identity-change-panel").hidden = !locked;
   }
@@ -2046,7 +2046,7 @@
     for (const row of rows) if (!displayed.has(row.category)) group(row.category, row.category || "Autres mesures");
     const caption = document.createElement("p"); caption.className = "muted";
     caption.textContent = credits ? "Coûts estimés selon les tarifs enregistrés lors des appels. La navigation dans les offres n’utilise pas de crédit de recherche."
-      : "Statistiques partagées avec l’application Windows. Les candidatures comptabilisées correspondent aux envois confirmés. Ces totaux ne sont pas limités au mois affiché dans les crédits.";
+      : "Les candidatures comptabilisées correspondent aux envois confirmés. Ces totaux ne sont pas limités au mois affiché dans les crédits.";
     adminResults.append(caption);
   }
 
