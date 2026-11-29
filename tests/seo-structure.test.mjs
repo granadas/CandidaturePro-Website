@@ -52,5 +52,5 @@ test("the website no longer advertises or links to a Windows app", () => {
   assert.doesNotMatch(privacy, /application Windows|stockage sécurisé de Windows|désinstallant l’application/i);
   assert.doesNotMatch(appReadme, /téléchargement Windows|communes à Windows/i);
   assert.match(privacy, /Candidature Pro est un service en ligne/);
-  assert.match(appReadme, //outils sont accessibles après connexion//);
+  assert.match(appReadme, /outils sont accessibles après connexion/);
 });
