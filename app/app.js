@@ -4461,11 +4461,11 @@
           const attachments = await encodeSendFiles(draft.files);
           await verifyReviewedApplication(draft);
           if (getSession()?.user?.id !== userId) break;
-          await invokeEdgeFunction("gmail-web", { action: "send", applicationId: draft.applicationId,
+          await invokeEdgeFunction(mailProviderFunction(draft.provider), { action: "send", applicationId: draft.applicationId,
             recipient: draft.recipient, subject: draft.subject, message: draft.message, reviewedAt: draft.updatedAt, attachments });
           removeSendDraft(userId, draft.applicationId);
           batchSelection.delete(draft.applicationId);
-          outcomes.push(draft.companyName + " · " + draft.recipient + " · Envoyée");
+          outcomes.push(draft.companyName + " · " + draft.recipient + " · Envoyée via " + mailProviderName(draft.provider));
         } catch (error) {
           outcomes.push(draft.companyName + " · " + draft.recipient + " · " + error.message);
         }
@@ -4494,6 +4494,11 @@
   const sendForm = document.querySelector("#send-form");
   const sendSubmit = document.querySelector("#send-submit");
   const sendStatus = document.querySelector("#send-status");
+  const sendProvider = document.querySelector("#send-provider");
+  const sendProviderLabel = document.querySelector("#send-provider-label");
+
+  function mailProviderFunction(provider) { return provider === "outlook" ? "outlook-web" : "gmail-web"; }
+  function mailProviderName(provider) { return provider === "outlook" ? "Outlook" : "Gmail"; }
   let sendApplication = null;
   let reviewed = null;
   const sendAi = document.querySelector("#send-ai");
@@ -4732,7 +4737,7 @@
     const [subject, message] = sendInputs;
     try {
       sessionStorage.setItem(sendDraftKey(userId, sendApplication.id),
-        JSON.stringify({ subject: subject.value, message: message.value }));
+        JSON.stringify({ subject: subject.value, message: message.value, provider: sendProvider.value }));
       sendStatus.textContent = "Brouillon conservé dans cet onglet. Ajoutez à nouveau les PDF à la réouverture.";
     } catch {
       sendStatus.textContent = "Le navigateur n’a pas pu conserver le brouillon.";
@@ -4743,6 +4748,8 @@
     reviewed = null;
     sendSaveDraft.hidden = false;
     sendReview.hidden = true;
+    sendProvider.disabled = false;
+    sendProviderLabel.hidden = false;
     sendAi.hidden = false;
     librarySelect.closest("label").hidden = false;
     libraryAdd.hidden = false;
@@ -4791,6 +4798,7 @@
       if (typeof draft?.subject === "string" && typeof draft.message === "string") {
         sendInputs[0].value = draft.subject.slice(0, 120);
         sendInputs[1].value = draft.message.slice(0, 12000);
+        if (draft.provider === "outlook" || draft.provider === "gmail") sendProvider.value = draft.provider;
         sendStatus.textContent = "Brouillon restauré. Ajoutez les PDF avant le contrôle final.";
       }
     } catch { /* La préparation reste disponible sans brouillon local. */ }
@@ -4825,19 +4833,20 @@
     if (sendSubmit.disabled) event.preventDefault();
     else cancelBatch();
   });
-  async function checkSendDraft(application, files) {
-    const [blockedResponse, gmail] = await Promise.all([
+  async function checkSendDraft(application, files, provider) {
+    const providerName = mailProviderName(provider);
+    const [blockedResponse, mailStatus] = await Promise.all([
       supabaseRpc("is_company_email_blocked", {
         p_company_name: application.company_name, p_city: application.company_city || "", p_email: application.company_email
       }),
-      invokeEdgeFunction("gmail-web", { action: "status" }),
+      invokeEdgeFunction(mailProviderFunction(provider), { action: "status" }),
       Promise.all(files.map(validateSendPdf))
     ]);
     const blocked = Array.isArray(blockedResponse) ? blockedResponse[0] : blockedResponse;
     if (blocked === true) throw new Error("Cette adresse est bloquée dans la base entreprises. Vérifiez le contact dans le dossier.");
     if (blocked !== false) throw new Error("Impossible de vérifier le destinataire. Réessayez.");
-    if (!gmail.configured) throw new Error("Le service Gmail est indisponible.");
-    if (!gmail.connected) throw new Error("Connectez Gmail dans Paramètres avant de poursuivre.");
+    if (!mailStatus.configured) throw new Error("Le service " + providerName + " est indisponible.");
+    if (!mailStatus.connected) throw new Error("Connectez " + providerName + " dans Paramètres avant de poursuivre.");
   }
 
   sendForm.addEventListener("submit", async event => {
@@ -4848,7 +4857,7 @@
     if (!reviewed) {
       const dossier = sendApplication;
       const [subject, message, fileInput] = sendInputs;
-      const draft = { subject: subject.value.trim(), message: message.value.trim(), files: [...fileInput.files, ...selectedDocuments] };
+      const draft = { subject: subject.value.trim(), message: message.value.trim(), provider: sendProvider.value, files: [...fileInput.files, ...selectedDocuments] };
       if (!draft.subject || !draft.message) {
         sendStatus.textContent = "Renseignez l’objet et le message.";
         return;
@@ -4859,9 +4868,9 @@
         return;
       }
       sendSubmit.disabled = true;
-      sendStatus.textContent = "Vérification du destinataire, de Gmail et des pièces jointes…";
+      sendStatus.textContent = "Vérification du destinataire, de " + mailProviderName(draft.provider) + " et des pièces jointes…";
       try {
-        await checkSendDraft(dossier, draft.files);
+        await checkSendDraft(dossier, draft.files, draft.provider);
         if (!sendDialog.open || sendApplication !== dossier || getSession()?.user?.id !== userId) return;
         const currentFiles = [...fileInput.files, ...selectedDocuments];
         if (draft.subject !== subject.value.trim() || draft.message !== message.value.trim() ||
@@ -4876,6 +4885,8 @@
         sendSubmit.disabled = false;
       }
       reviewed = draft;
+      sendProvider.disabled = true;
+      sendProviderLabel.hidden = true;
       sendSaveDraft.hidden = true;
       for (const input of sendInputs) {
         input.disabled = true;
@@ -4888,7 +4899,7 @@
         : "Aucune pièce jointe";
       sendStatus.textContent = "";
       sendTitle.textContent = "Contrôle final";
-      sendSubmit.textContent = batchSize ? "Valider ce dossier pour le lot" : "Confirmer l’envoi via Gmail";
+      sendSubmit.textContent = batchSize ? "Valider ce dossier pour le lot" : "Confirmer l’envoi via " + mailProviderName(draft.provider);
       sendAi.hidden = true;
       librarySelect.closest("label").hidden = true;
       libraryAdd.hidden = true;
@@ -4916,7 +4927,7 @@
       const attachments = await encodeSendFiles(draft.files);
       await verifyReviewedApplication(draft);
       if (!userId || getSession()?.user?.id !== userId) return;
-      await invokeEdgeFunction("gmail-web", {
+      await invokeEdgeFunction(mailProviderFunction(draft.provider), {
         action: "send", attachments, applicationId: application.id, recipient: application.company_email,
         subject: draft.subject, message: draft.message, reviewedAt: draft.updatedAt
       });
@@ -4926,7 +4937,7 @@
       sendDialog.close();
       await Promise.all([loadApplications(), loadDashboard().catch(() => {})]);
       if (getSession()?.user?.id !== userId) return;
-      document.querySelector("#applications-message").textContent = "Candidature envoyée via Gmail.";
+      document.querySelector("#applications-message").textContent = "Candidature envoyée via " + mailProviderName(draft.provider) + ".";
       nextBatchApplication();
     } catch (error) {
       if (getSession()?.user?.id === userId) sendStatus.textContent = error.message;
