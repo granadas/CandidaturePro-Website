@@ -62,7 +62,7 @@ test("homepage demo filters identify each sample status", () => {
 });
 
 test("public landing page declares the canonical homepage URL", () => {
-  assert.match(home, /<link rel="canonical" href="https:\/\/candidaturepro\.ch\/">/i);
+  assert.match(home, /<link rel="canonical" href="https:\/\/candidaturepro\.ch\/"\s*\/?\s*>/i);
 });
 
 test("the sitemap lastmod dates match the recently updated public pages", () => {
