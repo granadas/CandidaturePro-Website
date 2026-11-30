@@ -2061,19 +2061,22 @@
   }
 
   function creditAlertState(providerRows, refreshRows) {
-    const providerTotal = providerRows?.find(row =>
-      row?.category === "summary" && row?.label === "Crédits fournisseurs"
+    const globalTotal = providerRows?.find(row =>
+      row?.category === "summary" && row?.label === "Crédits API globaux"
     )?.credits;
     const refreshTotal = refreshRows?.[0]?.month_credits_used;
-    if (!Number.isSafeInteger(providerTotal) || providerTotal < 0 ||
+    if (!Number.isSafeInteger(globalTotal) || globalTotal < 0 ||
         !Number.isSafeInteger(refreshTotal) || refreshTotal < 0) return null;
     const providers = providerRows
       .filter(row => row?.category === "provider" &&
         typeof row.label === "string" && Number.isSafeInteger(row.credits) && row.credits >= 0)
       .map(row => ({ label: row.label, credits: row.credits }));
-    const used = providerTotal + refreshTotal;
-    if (!Number.isSafeInteger(used)) return null;
-    return { used, remaining: Math.max(0, 100 - used), providers };
+    return {
+      used: globalTotal,
+      remaining: Math.max(0, 100 - globalTotal),
+      providers,
+      refresh: refreshTotal
+    };
   }
 
   function renderCreditAlert(providerRows, refreshRows) {
@@ -2088,8 +2091,7 @@
       const breakdown = document.createElement("small");
       breakdown.textContent = "Fournisseurs : " + state.providers
         .map(provider => provider.label + " " + provider.credits)
-        .join(" · ") + " · Actualisation des offres " + (state.used -
-          state.providers.reduce((sum, provider) => sum + provider.credits, 0));
+        .join(" · ") + " · Actualisation des offres " + state.refresh;
       warning.append(document.createElement("br"), breakdown);
     }
     adminResults.prepend(warning);
