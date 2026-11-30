@@ -4,18 +4,18 @@ import test from "node:test";
 
 const edge = readFileSync(new URL("../supabase/functions/job-market-refresh/index.ts", import.meta.url), "utf8");
 
-test("Serper credits are reserved and persisted before sending paid requests", () => {
+test("shared global credit is reserved atomically before each Serper request", () => {
   const start = edge.indexOf("for (const sector of sectors)");
   const end = edge.indexOf("const offers =", start);
   assert.ok(start >= 0 && end > start);
   const section = edge.slice(start, end);
+  const reserve = section.indexOf("reserve_job_market_refresh_credit");
+  const allowed = section.indexOf("if (reserved !== true)");
   const counted = section.indexOf("credits++;");
-  const checkpoint = section.indexOf("const creditCheckpoint = await fetch");
-  const checked = section.indexOf("if (!creditCheckpoint.ok)");
   const dispatched = section.indexOf('await fetch("https://google.serper.dev/search"');
-  const parsed = section.indexOf("await searchResponse.json()");
-  assert.ok(counted >= 0 && checkpoint > counted && checked > checkpoint &&
-    dispatched > checked && parsed > dispatched);
+  assert.ok(reserve >= 0 && allowed > reserve && counted > allowed &&
+    dispatched > counted);
+  assert.doesNotMatch(section, /creditCheckpoint/);
 });
 
 test("stale refresh recovery retains credit checkpoints", () => {
@@ -27,10 +27,10 @@ test("stale refresh recovery retains credit checkpoints", () => {
   assert.doesNotMatch(section, /credits_used\s*:/);
 });
 
-test("monthly budget includes all credit checkpoints", () => {
-  assert.match(edge, /select=credits_used/);
-  assert.match(edge, /usageRows\.reduce/);
-  assert.match(edge, /Math\.max\(0, 100 - used\)/);
+test("refresh relies on the shared database reservation, not its private 100-credit counter", () => {
+  assert.match(edge, /rpc\/reserve_job_market_refresh_credit/);
+  assert.match(edge, /reserved !== true/);
+  assert.match(edge, /Plafond mensuel global de 100 crédits API atteint/);
 });
 
 test("legacy offer cleanup errors cannot be reported as successful refreshes", () => {
