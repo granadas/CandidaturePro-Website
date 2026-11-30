@@ -12,16 +12,16 @@ test("both providers and offer refresh use one advisory-locked 100-credit budget
   assert.match(migration, /v_provider_used \+ v_refresh_used \+ 1 > 100/);
 });
 
-test("provider calls reserve before dispatch and stop when capacity is exhausted", () => {
+test("each paid provider request is reserved before dispatch", () => {
   assert.match(appServices, /reserve_provider_credit_usage/);
   assert.match(appServices, /global_api_credit_available/);
   assert.doesNotMatch(appServices, /recordProviderCreditUsage/);
-  const geocode = appServices.indexOf("https://api.geoapify.com/v1/geocode/search");
-  const geocodeReserve = appServices.lastIndexOf('reserveProviderCreditUsage(userId, "geoapify", "geocoding")', geocode);
-  assert.ok(geocodeReserve >= 0 && geocodeReserve < geocode);
-  const serper = appServices.indexOf("https://google.serper.dev/search");
-  const serperReserve = appServices.lastIndexOf('reserveProviderCreditUsage(userId, "serper", action)', serper);
-  assert.ok(serperReserve >= 0 && serperReserve < serper);
+  assert.doesNotMatch(appServices, /async function jobSearch/);
+  assert.match(appServices, /await reserveProviderCreditUsage\(userId, "geoapify", "geocoding"\);\s+const geo = await fetch/);
+  assert.match(appServices, /await reserveProviderCreditUsage\(userId, "geoapify", "places_search"\);\s+const r = await fetch\(url\)/);
+  assert.match(appServices, /await reserveProviderCreditUsage\(userId, "serper", "company_search"\);\s+const response = await fetch\("https:\/\/google\.serper\.dev\/places"/);
+  assert.match(appServices, /await reserveProviderCreditUsage\(userId, "serper", "company_search"\);\s+const webResponse = await fetch\("https:\/\/google\.serper\.dev\/search"/);
+  assert.match(appServices, /await reserveProviderCreditUsage\(userId, "serper", action\);\s+const r = await fetch\(\s*"https:\/\/google\.serper\.dev\/search"/);
 });
 
 test("job refresh requires a successful shared reservation before any paid Serper request", () => {
