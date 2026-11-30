@@ -195,14 +195,16 @@ Deno.serve(async (req: Request) => {
   try {
     for (const sector of sectors) {
       if (credits >= allowed) break;
-      // Reserve and persist a credit before each provider request. If the Edge
-      // process stops after dispatch, the monthly cap still counts that attempt.
-      credits++;
-      const creditCheckpoint = await fetch(`${url}/rest/v1/job_market_refresh_runs?id=eq.${run.id}`, {
-        method: "PATCH", headers,
-        body: JSON.stringify({ credits_used: credits })
+      // Reserve against the shared monthly cap before dispatching to Serper.
+      const reservationResponse = await fetch(`${url}/rest/v1/rpc/reserve_job_market_refresh_credit`, {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_run_id: run.id })
       });
-      if (!creditCheckpoint.ok) throw new Error(`Enregistrement du crédit HTTP ${creditCheckpoint.status}`);
+      if (!reservationResponse.ok) throw new Error("Réservation du crédit API indisponible.");
+      const reserved = await reservationResponse.json();
+      if (reserved !== true) throw new Error("GLOBAL_CREDIT_LIMIT");
+      credits++;
       const searchResponse = await fetch("https://google.serper.dev/search", {
         method: "POST",
         headers: { "X-API-KEY": serperKey, "Content-Type": "application/json" },
@@ -338,6 +340,9 @@ Deno.serve(async (req: Request) => {
       method: "PATCH", headers,
       body: JSON.stringify({ status: "failed", completed_at: new Date().toISOString(), credits_used: credits, offers_added: added, message: String(error) })
     });
+    if (error instanceof Error && error.message === "GLOBAL_CREDIT_LIMIT") {
+      return json({ status: "blocked", credits, added, monthCredits: used + credits, message: "Plafond mensuel global de 100 crédits API atteint. Aucun appel Serper supplémentaire n’a été effectué." }, 429);
+    }
     return json({ status: "failed", credits, added, message: "L’actualisation a échoué. Aucun nouvel appel ne sera relancé automatiquement." }, 500);
   }
 });
