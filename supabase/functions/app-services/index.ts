@@ -31,6 +31,9 @@ Deno.serve(async (req) => {
         return json({ message: "Service de recherche non configuré." }, 500);
       }
 
+      if (!await globalApiCreditAvailable()) {
+        return json({ message: "Le plafond mensuel global de 100 crédits API est atteint." }, 429);
+      }
       // The monthly limit is enforced server-side. A modified browser or
       // desktop client cannot bypass it by calling this function directly.
       const quota = await consumeCompanySearchQuota(auth);
@@ -59,6 +62,9 @@ Deno.serve(async (req) => {
         return json({ message: "Service de recherche non configuré." }, 500);
       }
 
+      if (!await globalApiCreditAvailable()) {
+        return json({ message: "Le plafond mensuel global de 100 crédits API est atteint." }, 429);
+      }
       // Every paid internet lookup shares the same monthly allowance as the
       // initial company search. Free accounts get three total, not three per
       // lookup type; Premium remains unlimited.
@@ -77,9 +83,11 @@ Deno.serve(async (req) => {
 
   } catch (e) {
     console.error(e);
-    const message = e instanceof Error && e.message.startsWith("job_search:")
-      ? e.message.substring("job_search:".length)
-      : "Service temporairement indisponible.";
+    const message = e instanceof Error && e.message === "GLOBAL_CREDIT_LIMIT"
+      ? "Le plafond mensuel global de 100 crédits API est atteint."
+      : e instanceof Error && e.message.startsWith("job_search:")
+        ? e.message.substring("job_search:".length)
+        : "Service temporairement indisponible.";
     return json({ message }, 500);
   }
 });
@@ -426,6 +434,7 @@ async function companySearch(p: any, key: string, webKey: string, userId: string
 
   const profile = getSearchProfile(sector);
 
+  await reserveProviderCreditUsage(userId, "geoapify", "geocoding");
   const geo = await fetch(
     `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(city)}` +
     `&format=json&type=city&limit=1&lang=fr&filter=countrycode:ch` +
@@ -433,10 +442,6 @@ async function companySearch(p: any, key: string, webKey: string, userId: string
   );
 
   if (!geo.ok) throw new Error("geocode");
-
-  // Geoapify bills this successful geocoding request. The ledger is written
-  // server-side with the authenticated user id, never supplied by the app.
-  await recordProviderCreditUsage(userId, "geoapify", "geocoding");
 
   const gd = await geo.json();
 
@@ -456,15 +461,13 @@ async function companySearch(p: any, key: string, webKey: string, userId: string
     `&limit=100&lang=fr` +
     `&apiKey=${encodeURIComponent(key)}`;
 
+  await reserveProviderCreditUsage(userId, "geoapify", "places_search");
   const r = await fetch(url);
 
   if (!r.ok) {
     console.error("Geoapify places error", r.status, await r.text());
     throw new Error("places");
   }
-
-  // One Places API request is also a provider credit.
-  await recordProviderCreditUsage(userId, "geoapify", "places_search");
 
   const data = await r.json();
 
@@ -577,6 +580,7 @@ async function companySearch(p: any, key: string, webKey: string, userId: string
     const localResponses = await Promise.all(
       localQueries.map(async (query) => {
         try {
+          await reserveProviderCreditUsage(userId, "serper", "company_search");
           const response = await fetch("https://google.serper.dev/places", {
             method: "POST",
             headers: {
@@ -596,7 +600,6 @@ async function companySearch(p: any, key: string, webKey: string, userId: string
             return [];
           }
 
-          await recordProviderCreditUsage(userId, "serper", "company_search");
           const data = await response.json();
           return Array.isArray(data?.places) ? data.places : [];
         } catch (error) {
@@ -637,6 +640,7 @@ async function companySearch(p: any, key: string, webKey: string, userId: string
     }
 
     try {
+      await reserveProviderCreditUsage(userId, "serper", "company_search");
       const webResponse = await fetch("https://google.serper.dev/search", {
         method: "POST",
         headers: {
@@ -652,7 +656,6 @@ async function companySearch(p: any, key: string, webKey: string, userId: string
       });
 
       if (webResponse.ok) {
-        await recordProviderCreditUsage(userId, "serper", "company_search");
         const webData = await webResponse.json();
         for (const item of webData?.organic || []) {
           const title = String(item?.title || "").trim();
@@ -717,6 +720,7 @@ async function webSearch(
     q = `"${name}" ${address} ${city} email contact recrutement RH`;
   }
 
+  await reserveProviderCreditUsage(userId, "serper", action);
   const r = await fetch(
     "https://google.serper.dev/search",
     {
@@ -735,9 +739,6 @@ async function webSearch(
   );
 
   if (!r.ok) throw new Error("websearch");
-
-  // Serper charges per successful web-search request.
-  await recordProviderCreditUsage(userId, "serper", action);
 
   const d = await r.json();
 
@@ -930,49 +931,49 @@ async function consumeCompanySearchQuota(auth: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Cost ledger
+// Atomic global API credit reservations
 // ---------------------------------------------------------------------------
-// The service-role key remains inside the Edge Function. The Windows client
-// cannot add, alter or attribute provider costs to another user.
-async function recordProviderCreditUsage(
+async function callCreditRpc(name: string, body: Record<string, unknown> = {}) {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (!supabaseUrl || !serviceRoleKey)
+    throw new Error("Le contrôle du plafond API est indisponible.");
+
+  const response = await fetch(`${supabaseUrl}/rest/v1/rpc/${name}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: serviceRoleKey,
+      Authorization: `Bearer ${serviceRoleKey}`
+    },
+    body: JSON.stringify(body)
+  });
+  if (!response.ok) {
+    console.error("API credit RPC failed", name, response.status, await response.text());
+    throw new Error("Le contrôle du plafond API est indisponible.");
+  }
+  return response.json();
+}
+
+async function globalApiCreditAvailable(): Promise<boolean> {
+  const result = await callCreditRpc("global_api_credit_available");
+  return result === true;
+}
+
+// The database reserves the credit under a shared transaction lock before
+// any provider request is dispatched. A failed reservation fails closed.
+async function reserveProviderCreditUsage(
   userId: string,
   provider: string,
   operation: string
 ) {
-  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-
-  if (!supabaseUrl || !serviceRoleKey) {
-    console.warn("provider credit ledger unavailable: missing service configuration");
-    return;
-  }
-
-  try {
-    const response = await fetch(
-      `${supabaseUrl}/rest/v1/rpc/record_provider_credit_usage`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: serviceRoleKey,
-          Authorization: `Bearer ${serviceRoleKey}`
-        },
-        body: JSON.stringify({
-          p_user_id: userId,
-          p_provider: provider,
-          p_operation: operation,
-          p_credits: 1
-        })
-      }
-    );
-
-    if (!response.ok) {
-      console.error("provider credit ledger failed", response.status, await response.text());
-    }
-  } catch (error) {
-    // Accounting must not make a legitimate company search fail.
-    console.error("provider credit ledger error", error);
-  }
+  const result = await callCreditRpc("reserve_provider_credit_usage", {
+    p_user_id: userId,
+    p_provider: provider,
+    p_operation: operation,
+    p_credits: 1
+  });
+  if (result !== true) throw new Error("GLOBAL_CREDIT_LIMIT");
 }
 
 function isLikelySameEntity(item: any, company: any): boolean {
@@ -1030,109 +1031,7 @@ function isLikelySameEntity(item: any, company: any): boolean {
    POSTES OUVERTS DU MARCHÉ SUISSE
    ============================================================ */
 
-async function jobSearch(p: any, key: string) {
-  const query = String(p?.query || "").trim();
-  const city = String(p?.city || "Genève").trim();
-  const limit = Math.max(1, Math.min(50, parseInt(String(p?.limit || "30")) || 30));
-  const detailSources =
-    "(site:jobup.ch/fr/emplois/detail/ OR " +
-    "site:jobs.ch/fr/offres-emplois/detail/ OR " +
-    "site:jobscout24.ch/fr/job/ OR " +
-    "site:ch.indeed.com/viewjob)";
-  const q =
-    `${query ? query + " " : ""}"${city}" Suisse emploi ${detailSources}`;
-
-  const requestJobs = (page: number) => fetch("https://google.serper.dev/search", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-API-KEY": key
-    },
-    body: JSON.stringify({ q, gl: "ch", hl: "fr", num: 10, page })
-  });
-
-  // Serper renvoie généralement dix résultats organiques par page, même si un
-  // nombre supérieur est demandé. Charger plusieurs pages évite donc qu'après
-  // les contrôles de qualité il ne reste que six à huit annonces.
-  const organic: any[] = [];
-  const maxPages = Math.min(6, Math.max(1, Math.ceil(limit / 10) + 2));
-  for (let page = 1; page <= maxPages && organic.length < limit + 20; page++) {
-    const r = await requestJobs(page);
-    if (!r.ok) {
-      if (page > 1) {
-        console.warn("Serper job search stopped at page", page, r.status);
-        break;
-      }
-      const status = r.status;
-      const detail = (await r.text()).slice(0, 500);
-      console.error("Serper job search error", status, detail);
-      const message = status === 401 || status === 403 || status === 429
-        ? "La limite du service de recherche des postes est atteinte. Vérifiez les crédits ou la clé Serper dans Supabase."
-        : "Le moteur de recherche des postes est momentanément indisponible. Réessayez dans quelques minutes.";
-      throw new Error(`job_search:${message}`);
-    }
-    const pageData = await r.json();
-    const pageItems = Array.isArray(pageData?.organic) ? pageData.organic : [];
-    if (!pageItems.length) break;
-    organic.push(...pageItems);
-  }
-  const allowed = ["jobup.ch", "jobs.ch", "jobscout24.ch", "ch.indeed.com"];
-  const rejectedFrenchLocations = [
-    "france", "annemasse", "saint-julien", "saint julien",
-    "ferney", "gex", "haute-savoie", "ain"
-  ];
-  const seen = new Set<string>();
-  const jobs: any[] = [];
-
-  for (const item of organic) {
-    const link = String(item?.link || "");
-    let u: URL;
-    try { u = new URL(link); } catch { continue; }
-
-    const host = u.hostname.toLowerCase().replace(/^www\./, "");
-    if (!allowed.some((x) => host === x || host.endsWith("." + x))) continue;
-    if (!isIndividualJobUrl(u, host)) continue;
-    if (seen.has(link)) continue;
-
-    const title = String(item?.title || "Poste ouvert").trim();
-    const snippet = String(item?.snippet || "").trim();
-    const haystack = normalize(`${title} ${snippet} ${link}`);
-    if (isJobListingPage(title, snippet)) continue;
-    if (rejectedFrenchLocations.some((x) => haystack.includes(x))) continue;
-    if (!isFrenchJob(title, snippet)) continue;
-
-    seen.add(link);
-    const parts = title
-      .split(/\s[-–—|]\s/)
-      .map((x: string) => x.trim())
-      .filter(Boolean);
-    const companyName = extractJobCompany(parts, snippet);
-
-    jobs.push({
-      title: parts[0] || title,
-      companyName,
-      location: city || "Suisse",
-      source: host.includes("jobup")
-        ? "Jobup"
-        : host.includes("jobscout24")
-          ? "JobScout24"
-          : host.includes("jobs.ch")
-            ? "jobs.ch"
-            : "Indeed Suisse",
-      url: link,
-      snippet
-    });
-
-    if (jobs.length >= limit) break;
-  }
-
-  return {
-    jobs,
-    message: jobs.length
-      ? "Offres suisses en français trouvées sur des plateformes d’emploi."
-      : "Aucune offre suisse en français correspondante trouvée."
-  };
-}
+// Paid job-search helper removed: the public action now uses free navigation.
 
 function isIndividualJobUrl(url: URL, host: string): boolean {
   const path = url.pathname.toLowerCase();
