@@ -4,6 +4,7 @@ import test from "node:test";
 
 const migration = readFileSync(new URL("../supabase/migrations/20261130100000_global_api_credit_reservations.sql", import.meta.url), "utf8");
 const costBackfill = readFileSync(new URL("../supabase/migrations/20261130103000_backfill_serper_estimates_chf.sql", import.meta.url), "utf8");
+const legacyRpc = readFileSync(new URL("../supabase/migrations/20261130214500_disable_legacy_refresh_quota_rpc.sql", import.meta.url), "utf8");
 const appServices = readFileSync(new URL("../supabase/functions/app-services/index.ts", import.meta.url), "utf8");
 const refresh = readFileSync(new URL("../supabase/functions/job-market-refresh/index.ts", import.meta.url), "utf8");
 
@@ -65,4 +66,9 @@ test("cost estimates include refreshed Serper requests in CHF", () => {
   assert.match(migration, /estimated_cost_chf = coalesce\(estimated_cost_chf, 0\) \+ v_rate/);
   assert.match(migration, /Crédits API globaux/);
   assert.match(costBackfill, /estimated_cost_chf = u\.credits \* r\.cost_chf_per_credit/);
+});
+
+test("disables the obsolete refresh-only RPC for all API roles", () => {
+  assert.match(legacyRpc, /REVOKE ALL ON FUNCTION public\.job_market_can_start_refresh\(integer\)/);
+  assert.match(legacyRpc, /FROM PUBLIC, anon, authenticated, service_role/);
 });
