@@ -20,7 +20,7 @@ function concurrentCall(applicationKey, userId) {
 WITH result AS (
   SELECT public.consume_my_candidature('${applicationKey}', NULL, NULL, NULL) AS value
 )
-SELECT value->>'allowed' || ':' || value->>'used' FROM result;`;
+SELECT (value->>'allowed') || ':' || (value->>'used') FROM result;`;
 
   return new Promise((resolve, reject) => {
     const child = spawn("psql", [
