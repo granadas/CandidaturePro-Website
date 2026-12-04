@@ -57,11 +57,18 @@ test("cache-writer migration applies and revokes authenticated execution in disp
     import.meta.url
   ).pathname]);
 
-  const permissions = psql(["-A", "-t", "-c",
-    "select " +
-    "has_function_privilege('authenticated','public.remember_company_search(text,text,text,jsonb)','execute')::text || ':' || " +
-    "has_function_privilege('anon','public.remember_company_search(text,text,text,jsonb)','execute')::text || ':' || " +
-    "has_function_privilege('service_role','public.remember_company_search(text,text,text,jsonb)','execute')::text"
-  ]).trim();
-  assert.equal(permissions, "false:false:true");
+  const permissions = psql(["-A", "-t", "-c", `
+    select bool_and(
+      not has_function_privilege('authenticated', p.oid, 'execute')
+      and not has_function_privilege('anon', p.oid, 'execute')
+      and has_function_privilege('service_role', p.oid, 'execute')
+    )::text
+    from pg_proc p
+    where p.oid in (
+      'public.remember_company_search(text,text,text,jsonb)'::regprocedure,
+      'public.remember_geocoded_company_search(text,text,text,jsonb,jsonb)'::regprocedure,
+      'public.remember_company_directory(text,text,text,text,text)'::regprocedure
+    )
+  `]).trim();
+  assert.equal(permissions, "true");
 });
