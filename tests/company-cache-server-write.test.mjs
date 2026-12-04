@@ -51,11 +51,11 @@ test("cache-writer migration applies and revokes authenticated execution in disp
     import.meta.url
   ).pathname]);
 
-  const permissions = psql(["-A", "-t", "-c", \`
-    select
-      has_function_privilege('authenticated','public.remember_company_search(text,text,text,jsonb)','execute')::text || ':' ||
-      has_function_privilege('anon','public.remember_company_search(text,text,text,jsonb)','execute')::text || ':' ||
-      has_function_privilege('service_role','public.remember_company_search(text,text,text,jsonb)','execute')::text
-  \`]).trim();
+  const permissions = psql(["-A", "-t", "-c",
+    "select " +
+    "has_function_privilege('authenticated','public.remember_company_search(text,text,text,jsonb)','execute')::text || ':' || " +
+    "has_function_privilege('anon','public.remember_company_search(text,text,text,jsonb)','execute')::text || ':' || " +
+    "has_function_privilege('service_role','public.remember_company_search(text,text,text,jsonb)','execute')::text"
+  ]).trim();
   assert.equal(permissions, "false:false:true");
 });
