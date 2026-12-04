@@ -1257,7 +1257,6 @@
   const replyEditor = document.querySelector("#reply-editor");
   const replyDraft = document.querySelector("#reply-draft");
   const replyEditorStatus = document.querySelector("#reply-editor-status");
-  const replyGenerate = document.querySelector("#reply-generate");
   const replySend = document.querySelector("#reply-send");
   let replyContext = null;
   let replyRequest = 0;
@@ -1282,7 +1281,7 @@
       if (typeof saved?.message !== "string" || saved.recipient !== (context.replyTo?.recipient || "")) return;
       replyDraft.value = saved.message.slice(0, 12000);
       context.requestId = typeof saved.requestId === "string" ? saved.requestId : null;
-      replyDraft.readOnly = replyGenerate.disabled = Boolean(context.requestId);
+      replyDraft.readOnly = Boolean(context.requestId);
       replyEditorStatus.textContent = context.requestId
         ? "Un envoi a déjà été demandé pour ce texte. Une nouvelle vérification réutilisera le même identifiant. Vérifiez aussi les messages envoyés dans Gmail."
         : "Brouillon restauré depuis cet onglet.";
@@ -1305,46 +1304,10 @@
     replyGmail.removeAttribute("href");
   });
 
-  replyGenerate.addEventListener("click", async () => {
-    const context = replyContext;
-    const before = replyDraft.value;
-    if (!context || context.requestId || replyGenerate.disabled) return;
-    context.generating = true;
-    replyGenerate.disabled = replySend.disabled = true;
-    replyEditorStatus.textContent = "Génération en cours…";
-    try {
-      const result = await invokeEdgeFunction("smart-reply", {
-        mode: "reply", companyName: context.companyName, jobTitle: context.jobTitle,
-        originalSubject: "", replySubject: "", replyBody: context.body,
-        classification: "Réponse reçue",
-        candidateName: [profile?.candidate_first_name, profile?.candidate_last_name].filter(Boolean).join(" ") || "le candidat"
-      });
-      if (replyContext !== context || !replyDialog.open || getSession()?.user?.id !== context.userId) return;
-      if (replyDraft.value !== before) {
-        replyEditorStatus.textContent = "Vos modifications ont été conservées.";
-        return;
-      }
-      if (typeof result.reply !== "string" || !result.reply.trim() || result.reply.length > 12000) {
-        throw new Error("La proposition est vide ou dépasse la taille autorisée.");
-      }
-      replyDraft.value = result.reply.trim();
-      replyEditorStatus.textContent = saveReplyDraft(context)
-        ? "Proposition prête à modifier. Brouillon conservé dans cet onglet." : "Proposition prête à modifier. Le navigateur ne peut pas conserver le brouillon.";
-    } catch (error) {
-      if (replyContext === context) replyEditorStatus.textContent = error.message;
-    } finally {
-      context.generating = false;
-      if (replyContext === context) {
-        replyGenerate.disabled = Boolean(context.requestId);
-        replySend.disabled = false;
-      }
-    }
-  });
-
   replySend.addEventListener("click", async () => {
     const context = replyContext;
     const message = replyDraft.value.trim();
-    if (!context?.replyTo || context.generating || replySend.disabled) return;
+    if (!context?.replyTo || replySend.disabled) return;
     if (!message) { replyEditorStatus.textContent = "Rédigez votre réponse."; return; }
     if (!window.confirm("Envoyer cette réponse à " + context.replyTo.recipient + " ?")) return;
     replySend.disabled = true;
@@ -1353,7 +1316,7 @@
       context.requestId = null; replySend.disabled = false;
       replyEditorStatus.textContent = "Le navigateur ne peut pas mémoriser cet envoi. Aucun message envoyé."; return;
     }
-    replyDraft.readOnly = replyGenerate.disabled = true;
+    replyDraft.readOnly = true;
     try {
       const result = await invokeEdgeFunction("gmail-web", { action: "send_reply",
         applicationId: context.applicationId, replyId: context.replyTo.id, recipient: context.replyTo.recipient, requestId: context.requestId, message });
@@ -1361,7 +1324,7 @@
       try { sessionStorage.removeItem(replyDraftKey(context)); } catch { /* Gmail a confirmé l’envoi. */ }
       context.requestId = null;
       if (replyContext !== context) return;
-      replyDraft.value = ""; replyDraft.readOnly = replyGenerate.disabled = false;
+      replyDraft.value = ""; replyDraft.readOnly = false;
       replyEditorStatus.textContent = result.tracked === false
         ? "Réponse envoyée dans Gmail. L’enregistrement du suivi est indisponible ; ne renvoyez pas le message."
         : "Réponse envoyée dans le fil Gmail.";
@@ -1369,7 +1332,7 @@
       if (error.status && error.status < 500 && error.uncertain !== true) {
         context.requestId = null;
         if (replyContext === context) {
-          replyDraft.readOnly = replyGenerate.disabled = false;
+          replyDraft.readOnly = false;
           saveReplyDraft(context);
         }
       }
@@ -1418,7 +1381,7 @@
     replySend.hidden = true;
     replyEditor.open = false;
     replyDraft.value = "";
-    replyDraft.readOnly = replyGenerate.disabled = replySend.disabled = false;
+    replyDraft.readOnly = replySend.disabled = false;
     replyEditorStatus.textContent = "";
     replyGmail.hidden = true;
     replyConsent.hidden = true;
@@ -1438,10 +1401,7 @@
         .filter(item => item.text);
       const replies = messages.map(item => item.text);
       if (replies.length) {
-        const application = button.closest(".application-row");
-        replyContext = { userId, applicationId: button.dataset.openReply, replyTo: result.replyTo, body: replies.at(-1).slice(0, 8000),
-          companyName: application.querySelector(".application-main strong").textContent,
-          jobTitle: application.querySelector(".application-main span").textContent };
+        replyContext = { userId, applicationId: button.dataset.openReply, replyTo: result.replyTo };
         replyEditor.hidden = false;
         replySend.hidden = !result.replyTo;
         restoreReplyDraft(replyContext);
