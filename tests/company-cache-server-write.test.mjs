@@ -45,7 +45,7 @@ test("cache-writer migrations revoke client execution and preserve server access
   assert.equal(database, "candidaturepro_test",
     "refusing to alter a database not explicitly named candidaturepro_test");
 
-  psql(["-c", \`
+  psql(["-c", `
     create role anon;
     create role authenticated;
     create role service_role;
@@ -58,10 +58,10 @@ test("cache-writer migrations revoke client execution and preserve server access
     grant execute on function public.remember_company_directory(text,text,text,text,text) to service_role;
     grant execute on function public.remember_company_search(text,text,text,jsonb) to service_role;
     grant execute on function public.remember_geocoded_company_search(text,text,text,jsonb,jsonb) to service_role;
-  \`]);
+  `]);
 
   const assertWriterPermissions = () => {
-    const permissions = psql(["-A", "-t", "-c", \`
+    const permissions = psql(["-A", "-t", "-c", `
       select bool_and(
         not has_function_privilege('authenticated', p.oid, 'execute')
         and not has_function_privilege('anon', p.oid, 'execute')
@@ -73,7 +73,7 @@ test("cache-writer migrations revoke client execution and preserve server access
         'public.remember_geocoded_company_search(text,text,text,jsonb,jsonb)'::regprocedure,
         'public.remember_company_directory(text,text,text,text,text)'::regprocedure
       )
-    \`]).trim();
+    `]).trim();
     assert.equal(permissions, "true");
   };
 
