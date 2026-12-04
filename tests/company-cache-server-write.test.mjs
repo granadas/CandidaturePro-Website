@@ -35,7 +35,7 @@ test("cache writer migration terminates both function definitions", () => {
 });
 
 
-test("cache-writer migration applies and revokes authenticated execution in disposable PostgreSQL", {
+test("cache-writer migrations revoke client execution and preserve server access in disposable PostgreSQL", {
   skip: !databaseUrl
 }, () => {
   const psql = (args) => execFileSync("psql", [
@@ -51,24 +51,41 @@ test("cache-writer migration applies and revokes authenticated execution in disp
     create role service_role;
     create function public.remember_company_directory(text,text,text,text,text)
       returns boolean language sql as 'select true';
+    create function public.remember_company_search(text,text,text,jsonb)
+      returns integer language sql as 'select 0';
+    create function public.remember_geocoded_company_search(text,text,text,jsonb,jsonb)
+      returns integer language sql as 'select 0';
+    grant execute on function public.remember_company_directory(text,text,text,text,text) to service_role;
+    grant execute on function public.remember_company_search(text,text,text,jsonb) to service_role;
+    grant execute on function public.remember_geocoded_company_search(text,text,text,jsonb,jsonb) to service_role;
   `]);
+
+  const assertWriterPermissions = () => {
+    const permissions = psql(["-A", "-t", "-c", `
+      select bool_and(
+        not has_function_privilege('authenticated', p.oid, 'execute')
+        and not has_function_privilege('anon', p.oid, 'execute')
+        and has_function_privilege('service_role', p.oid, 'execute')
+      )::text
+      from pg_proc p
+      where p.oid in (
+        'public.remember_company_search(text,text,text,jsonb)'::regprocedure,
+        'public.remember_geocoded_company_search(text,text,text,jsonb,jsonb)'::regprocedure,
+        'public.remember_company_directory(text,text,text,text,text)'::regprocedure
+      )
+    `]).trim();
+    assert.equal(permissions, "true");
+  };
+
+  psql(["-f", new URL(
+    "../supabase/migrations/20261204233000_revoke_client_company_cache_execute.sql",
+    import.meta.url
+  ).pathname]);
+  assertWriterPermissions();
+
   psql(["-f", new URL(
     "../supabase/migrations/20261205003000_restrict_company_cache_writers.sql",
     import.meta.url
   ).pathname]);
-
-  const permissions = psql(["-A", "-t", "-c", `
-    select bool_and(
-      not has_function_privilege('authenticated', p.oid, 'execute')
-      and not has_function_privilege('anon', p.oid, 'execute')
-      and has_function_privilege('service_role', p.oid, 'execute')
-    )::text
-    from pg_proc p
-    where p.oid in (
-      'public.remember_company_search(text,text,text,jsonb)'::regprocedure,
-      'public.remember_geocoded_company_search(text,text,text,jsonb,jsonb)'::regprocedure,
-      'public.remember_company_directory(text,text,text,text,text)'::regprocedure
-    )
-  `]).trim();
-  assert.equal(permissions, "true");
+  assertWriterPermissions();
 });
