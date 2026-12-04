@@ -984,17 +984,7 @@
     });
     const quota = result.quota || {};
     const rawCompanies = Array.isArray(result.companies) ? result.companies : [];
-    // The shared cache enforces admin-inactive exclusions and canonical contact
-    // rules. Read it back before showing Internet results so both views agree.
-    if (rawCompanies.length) {
-      await supabaseRpc("remember_geocoded_company_search", {
-        p_sector: sector,
-        p_city: city,
-        p_radius: radius,
-        p_companies: rawCompanies,
-        p_center: result.center || null
-      });
-    }
+    // app-services writes provider-validated results to the shared cache server-side.
     const verified = rawCompanies.length ? await supabaseRpc("get_cached_company_search", {
       p_sector: sector,
       p_city: city,
