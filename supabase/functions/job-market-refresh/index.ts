@@ -1,3 +1,5 @@
+import { simulateRefreshBudget } from "./simulation.mjs";
+
 const sectors = [
   "Hôtellerie", "Restauration", "Logistique / Transport", "Industrie / Production",
   "Construction / Bâtiment", "Nettoyage / Entretien", "Commerce / Vente",
@@ -83,10 +85,16 @@ Deno.serve(async (req: Request) => {
     return json({ message: "Paramètres de recherche invalides." }, 400);
   const fields = payload as Record<string, unknown>;
   if ((fields.city !== undefined && typeof fields.city !== "string") ||
-      (fields.query !== undefined && typeof fields.query !== "string"))
-    return json({ message: "La ville et le métier doivent être du texte." }, 400);
+      (fields.query !== undefined && typeof fields.query !== "string") ||
+      (fields.simulate !== undefined && typeof fields.simulate !== "boolean") ||
+      (fields.simulationScenario !== undefined && typeof fields.simulationScenario !== "string"))
+    return json({ message: "Paramètres de recherche invalides." }, 400);
   requestedCity = (fields.city as string | undefined)?.trim() || "Genève";
   requestedQuery = (fields.query as string | undefined)?.trim() || "";
+  const simulationMode = fields.simulate === true;
+  const simulationScenario = (fields.simulationScenario as string | undefined) || "standard";
+  if (simulationMode && !["standard", "near-limit", "at-limit", "concurrent"].includes(simulationScenario))
+    return json({ message: "Scénario de simulation inconnu." }, 400);
 
   // Validate server-side: direct API callers bypass the browser's input limits.
   // Reject invalid requests before creating a run or spending Serper credits.
@@ -116,6 +124,21 @@ Deno.serve(async (req: Request) => {
     const profiles = adminResponse.ok ? await adminResponse.json() : [];
     if (profiles.length !== 1 || profiles[0]?.is_admin !== true)
       return json({ message: "Accès administrateur requis." }, 403);
+  }
+
+  // Dry-run mode is intentionally placed before any database writes or provider calls.
+  // It uses an in-memory budget model and never starts a refresh run.
+  if (simulationMode) {
+    const simulation = await simulateRefreshBudget(simulationScenario);
+    return json({
+      status: "simulated",
+      simulation: {
+        ...simulation,
+        paidApiCalls: 0,
+        databaseWrites: 0,
+        note: "Résultat fictif : aucun crédit réel réservé et aucune donnée enregistrée."
+      }
+    });
   }
 
   if (!url || !serviceKey || !serperKey)
