@@ -45,7 +45,13 @@ test("cache-writer migration applies and revokes authenticated execution in disp
   assert.equal(database, "candidaturepro_test",
     "refusing to alter a database not explicitly named candidaturepro_test");
 
-  psql(["-c", "create role anon; create role authenticated; create role service_role;"]);
+  psql(["-c", `
+    create role anon;
+    create role authenticated;
+    create role service_role;
+    create function public.remember_company_directory(text,text,text,text,text)
+      returns boolean language sql as 'select true';
+  `]);
   psql(["-f", new URL(
     "../supabase/migrations/20261205003000_restrict_company_cache_writers.sql",
     import.meta.url
