@@ -27,6 +27,6 @@ test("shared cache writer RPCs are unavailable to authenticated clients", () => 
 });
 
 test("cache writer migration terminates both function definitions", () => {
-  assert.match(migration, /return v_count;\\nend;\\n\\$function\\$;/);
-  assert.match(migration, /end \\$function\\$;\\n\\n\\nREVOKE EXECUTE/);
+  assert.match(migration, /return v_count;\nend;\n\\$function\\$;/);
+  assert.match(migration, /end;\n\\$function\\$;\n\n\nREVOKE EXECUTE/);
 });
