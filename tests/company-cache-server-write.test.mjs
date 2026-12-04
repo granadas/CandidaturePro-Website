@@ -20,7 +20,7 @@ test("shared company search cache writes happen in the trusted Edge Function", (
 });
 
 test("shared cache writer RPCs are unavailable to authenticated clients", () => {
-  assert.match(migration, /coalesce\(auth\.role\(\),'service_role'\)/);
+  assert.ok(migration.includes("coalesce(auth.role(),'') <> 'service_role'"));
   assert.match(migration, /REVOKE EXECUTE ON FUNCTION public\.remember_company_search\([^;]+FROM PUBLIC, anon, authenticated/);
   assert.match(migration, /REVOKE EXECUTE ON FUNCTION public\.remember_geocoded_company_search\([^;]+FROM PUBLIC, anon, authenticated/);
   assert.match(migration, /REVOKE EXECUTE ON FUNCTION public\.remember_company_directory\([^;]+FROM PUBLIC, anon, authenticated/);
