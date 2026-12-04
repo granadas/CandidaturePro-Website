@@ -1,6 +1,9 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import test from "node:test";
+
+const databaseUrl = process.env.CANDIDATURE_TEST_DATABASE_URL;
 
 const edge = readFileSync(
   new URL("../supabase/functions/app-services/index.ts", import.meta.url),
@@ -29,4 +32,30 @@ test("shared cache writer RPCs are unavailable to authenticated clients", () => 
 test("cache writer migration terminates both function definitions", () => {
   assert.ok(migration.includes("return v_count;\nend;\n$function$;"));
   assert.ok(migration.includes("end;\n$function$;\n\n\nREVOKE EXECUTE"));
+});
+
+
+test("cache-writer migration applies and revokes authenticated execution in disposable PostgreSQL", {
+  skip: !databaseUrl
+}, () => {
+  const psql = (args) => execFileSync("psql", [
+    databaseUrl, "-X", "-v", "ON_ERROR_STOP=1", ...args
+  ], { encoding: "utf8" });
+  const database = psql(["-A", "-t", "-c", "select current_database()"]).trim();
+  assert.equal(database, "candidaturepro_test",
+    "refusing to alter a database not explicitly named candidaturepro_test");
+
+  psql(["-c", "create role anon; create role authenticated; create role service_role;"]);
+  psql(["-f", new URL(
+    "../supabase/migrations/20261205003000_restrict_company_cache_writers.sql",
+    import.meta.url
+  ).pathname]);
+
+  const permissions = psql(["-A", "-t", "-c", \`
+    select
+      has_function_privilege('authenticated','public.remember_company_search(text,text,text,jsonb)','execute')::text || ':' ||
+      has_function_privilege('anon','public.remember_company_search(text,text,text,jsonb)','execute')::text || ':' ||
+      has_function_privilege('service_role','public.remember_company_search(text,text,text,jsonb)','execute')::text
+  \`]).trim();
+  assert.equal(permissions, "false:false:true");
 });
