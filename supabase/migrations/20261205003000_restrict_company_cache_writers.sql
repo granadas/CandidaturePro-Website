@@ -245,7 +245,8 @@ begin
     where c.search_key=v_key and c.cache_identity=v_identity;
   end loop;
   return v_count;
-end $function$;
+end;
+$function$;
 
 
 REVOKE EXECUTE ON FUNCTION public.remember_company_search(text,text,text,jsonb) FROM PUBLIC, anon, authenticated;
