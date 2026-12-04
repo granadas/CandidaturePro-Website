@@ -683,7 +683,25 @@ async function companySearch(p: any, key: string, webKey: string, userId: string
     `retenus=${companies.length}`
   );
 
-  return { companies: companies.slice(0, 120), center: { latitude: Number(lat), longitude: Number(lon) } };
+  const searchResults = {
+    companies: companies.slice(0, 120),
+    center: { latitude: Number(lat), longitude: Number(lon) }
+  };
+
+  // Shared cache writes use the service-role credential only after this
+  // function has fetched and validated provider results. Browsers cannot
+  // submit arbitrary companies into the global cache.
+  if (searchResults.companies.length) {
+    await callCreditRpc("remember_geocoded_company_search", {
+      p_sector: sector,
+      p_city: city,
+      p_radius: String(radiusKm),
+      p_companies: searchResults.companies,
+      p_center: searchResults.center
+    });
+  }
+
+  return searchResults;
 }
 
 /* ============================================================
