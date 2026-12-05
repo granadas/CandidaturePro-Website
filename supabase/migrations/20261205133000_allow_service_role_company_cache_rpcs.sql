@@ -204,7 +204,7 @@ begin
 
     return v_count;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.remember_geocoded_company_search(p_sector text, p_city text, p_radius text, p_companies jsonb, p_center jsonb)
  RETURNS integer
@@ -245,6 +245,7 @@ begin
     where c.search_key=v_key and c.cache_identity=v_identity;
   end loop;
   return v_count;
-end $function$
+end;
+$function$;
 
 -- The existing EXECUTE ACL is intentionally preserved by CREATE OR REPLACE.

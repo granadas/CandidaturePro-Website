@@ -4,88 +4,66 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 const databaseUrl = process.env.CANDIDATURE_TEST_DATABASE_URL;
-
-const edge = readFileSync(
-  new URL("../supabase/functions/app-services/index.ts", import.meta.url),
-  "utf8"
-);
+const edge = readFileSync(new URL("../supabase/functions/app-services/index.ts", import.meta.url), "utf8");
 const app = readFileSync(new URL("../app/app.js", import.meta.url), "utf8");
-const migration = readFileSync(
-  new URL("../supabase/migrations/20261205003000_restrict_company_cache_writers.sql", import.meta.url),
-  "utf8"
-);
+const baseMigration = readFileSync(new URL("../supabase/migrations/20261205003000_restrict_company_cache_writers.sql", import.meta.url), "utf8");
+const followupMigration = readFileSync(new URL("../supabase/migrations/20261205133000_allow_service_role_company_cache_rpcs.sql", import.meta.url), "utf8");
 
-test("shared company search cache writes happen in the trusted Edge Function", () => {
+test("shared company cache writes happen in app-services with service_role credentials", () => {
   assert.match(edge, /await callCreditRpc\("remember_geocoded_company_search"/);
   assert.match(edge, /p_companies:\s*searchResults\.companies/);
-  assert.match(edge, /if \(searchResults\.companies\.length\)/);
+  assert.ok(edge.includes("apikey: serviceRoleKey,"));
+  assert.ok(edge.includes("Authorization: `Bearer ${serviceRoleKey}`"));
   assert.doesNotMatch(app, /remember_geocoded_company_search/);
 });
 
-test("shared cache writer RPCs are unavailable to authenticated clients", () => {
-  assert.ok(migration.includes("coalesce(auth.role(),'') <> 'service_role'"));
-  assert.match(migration, /REVOKE EXECUTE ON FUNCTION public\.remember_company_search\([^;]+FROM PUBLIC, anon, authenticated/);
-  assert.match(migration, /REVOKE EXECUTE ON FUNCTION public\.remember_geocoded_company_search\([^;]+FROM PUBLIC, anon, authenticated/);
-  assert.match(migration, /REVOKE EXECUTE ON FUNCTION public\.remember_company_directory\([^;]+FROM PUBLIC, anon, authenticated/);
+test("cache writer functions remain inaccessible to user JWT roles", () => {
+  for (const migration of [baseMigration, followupMigration]) {
+    assert.match(migration, /coalesce\(auth\.role\(\),\s*''\) <> 'service_role'/);
+  }
+  assert.match(baseMigration, /REVOKE EXECUTE ON FUNCTION public\.remember_company_search\([^;]+FROM PUBLIC, anon, authenticated/);
+  assert.match(baseMigration, /REVOKE EXECUTE ON FUNCTION public\.remember_geocoded_company_search\([^;]+FROM PUBLIC, anon, authenticated/);
+  assert.match(baseMigration, /GRANT EXECUTE ON FUNCTION public\.remember_company_search\([^;]+TO service_role/);
+  assert.match(baseMigration, /GRANT EXECUTE ON FUNCTION public\.remember_geocoded_company_search\([^;]+TO service_role/);
 });
 
-test("cache writer migration terminates both function definitions", () => {
-  assert.ok(migration.includes("return v_count;\nend;\n$function$;"));
-  assert.ok(migration.includes("end;\n$function$;\n\n\nREVOKE EXECUTE"));
+test("the service-role follow-up terminates both function definitions", () => {
+  assert.match(followupMigration, /return v_count;\nend;\n\$function\$;/);
+  assert.equal((followupMigration.match(/\$function\$/g) || []).length, 4);
 });
 
-
-test("cache-writer migrations revoke client execution and preserve server access in disposable PostgreSQL", {
-  skip: !databaseUrl
-}, () => {
-  const psql = (args) => execFileSync("psql", [
-    databaseUrl, "-X", "-v", "ON_ERROR_STOP=1", ...args
-  ], { encoding: "utf8" });
-  const database = psql(["-A", "-t", "-c", "select current_database()"]).trim();
-  assert.equal(database, "candidaturepro_test",
-    "refusing to alter a database not explicitly named candidaturepro_test");
-
+test("cache-writer migrations preserve service access and revoke user access in disposable PostgreSQL", { skip: !databaseUrl }, () => {
+  const psql = (args) => execFileSync("psql", [databaseUrl, "-X", "-v", "ON_ERROR_STOP=1", ...args], { encoding: "utf8" });
+  assert.equal(psql(["-A", "-t", "-c", "select current_database()"]).trim(), "candidaturepro_test", "refusing to alter a database not explicitly named candidaturepro_test");
   psql(["-c", `
     create role anon;
     create role authenticated;
     create role service_role;
-    create function public.remember_company_directory(text,text,text,text,text)
-      returns boolean language sql as 'select true';
-    create function public.remember_company_search(text,text,text,jsonb)
-      returns integer language sql as 'select 0';
-    create function public.remember_geocoded_company_search(text,text,text,jsonb,jsonb)
-      returns integer language sql as 'select 0';
+    create function public.remember_company_directory(text,text,text,text,text) returns boolean language sql as 'select true';
+    create function public.remember_company_search(text,text,text,jsonb) returns integer language sql as 'select 0';
+    create function public.remember_geocoded_company_search(text,text,text,jsonb,jsonb) returns integer language sql as 'select 0';
     grant execute on function public.remember_company_directory(text,text,text,text,text) to service_role;
     grant execute on function public.remember_company_search(text,text,text,jsonb) to service_role;
     grant execute on function public.remember_geocoded_company_search(text,text,text,jsonb,jsonb) to service_role;
   `]);
-
   const assertWriterPermissions = () => {
-    const permissions = psql(["-A", "-t", "-c", `
-      select bool_and(
-        not has_function_privilege('authenticated', p.oid, 'execute')
+    const result = psql(["-A", "-t", "-c", `
+      select bool_and(not has_function_privilege('authenticated', p.oid, 'execute')
         and not has_function_privilege('anon', p.oid, 'execute')
-        and has_function_privilege('service_role', p.oid, 'execute')
-      )::text
-      from pg_proc p
-      where p.oid in (
+        and has_function_privilege('service_role', p.oid, 'execute'))::text
+      from pg_proc p where p.oid in (
         'public.remember_company_search(text,text,text,jsonb)'::regprocedure,
         'public.remember_geocoded_company_search(text,text,text,jsonb,jsonb)'::regprocedure,
-        'public.remember_company_directory(text,text,text,text,text)'::regprocedure
-      )
+        'public.remember_company_directory(text,text,text,text,text)'::regprocedure)
     `]).trim();
-    assert.equal(permissions, "true");
+    assert.equal(result, "true");
   };
-
-  psql(["-f", new URL(
+  for (const file of [
     "../supabase/migrations/20261204233000_revoke_client_company_cache_execute.sql",
-    import.meta.url
-  ).pathname]);
-  assertWriterPermissions();
-
-  psql(["-f", new URL(
     "../supabase/migrations/20261205003000_restrict_company_cache_writers.sql",
-    import.meta.url
-  ).pathname]);
-  assertWriterPermissions();
+    "../supabase/migrations/20261205133000_allow_service_role_company_cache_rpcs.sql"
+  ]) {
+    psql(["-f", new URL(file, import.meta.url).pathname]);
+    assertWriterPermissions();
+  }
 });
