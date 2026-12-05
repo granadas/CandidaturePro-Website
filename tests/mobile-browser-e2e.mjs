@@ -57,10 +57,11 @@ after(async () => {
   if (server) await new Promise(resolveClose => server.close(resolveClose));
 });
 
-async function openFixture(plan, viewport = { width: 390, height: 844 }) {
+async function openFixture(plan, viewport = { width: 390, height: 844 }, options = {}) {
   const page = await browser.newPage({ viewport });
   const writes = [];
   const externalSupabaseRequests = [];
+  const providerRequests = [];
 
   page.on("request", request => {
     if (new URL(request.url()).hostname.endsWith(".supabase.co")) {
@@ -100,9 +101,29 @@ async function openFixture(plan, viewport = { width: 390, height: 844 }) {
         : { premium: false, used: 3, limit: 3 };
     } else if (endpoint.endsWith("/rest/v1/rpc/get_my_web_tracking_counts")) {
       payload = { replies: 2, followups: 1, interviews: 1 };
+    } else if (endpoint.endsWith("/rest/v1/user_applications") && method === "GET" && options.includeApplication) {
+      payload = [{
+        id: "fake-application-0001",
+        user_id: "00000000-0000-4000-8000-000000000001",
+        company_name: "Employeur fictif",
+        company_city: "Genève",
+        company_email: "rh@example.invalid",
+        job_title: "Assistante administrative",
+        status: "ready",
+        sent_at: null,
+        updated_at: "2026-01-01T12:00:00.000Z"
+      }];
+    } else if (endpoint.endsWith("/rest/v1/rpc/is_company_email_blocked")) {
+      payload = false;
     } else if (endpoint.endsWith("/rest/v1/user_applications") && method === "POST") {
       writes.push(request.postDataJSON());
       payload = [];
+    } else if (endpoint === "/functions/v1/gmail-web" || endpoint === "/functions/v1/outlook-web") {
+      const body = request.postDataJSON();
+      providerRequests.push({ provider: endpoint.endsWith("gmail-web") ? "gmail" : "outlook", body });
+      payload = body.action === "status"
+        ? { configured: true, connected: true }
+        : { sent: true, message_id: "fake-provider-message-id" };
     } else if (endpoint === "/functions/v1/stripe-live-billing" ||
                endpoint === "/functions/v1/stripe-sandbox-billing") {
       payload = { available: false, mode: "unavailable" };
@@ -135,7 +156,7 @@ async function openFixture(plan, viewport = { width: 390, height: 844 }) {
   await page.waitForFunction(expectedPlan =>
     document.querySelector("#current-plan")?.textContent ===
       (expectedPlan === "premium" ? "Premium" : "Free"), plan);
-  return { page, writes, externalSupabaseRequests };
+  return { page, writes, externalSupabaseRequests, providerRequests };
 }
 
 async function assertNoHorizontalOverflow(page, label) {
