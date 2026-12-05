@@ -91,13 +91,13 @@ async function openFixture(plan, viewport = { width: 390, height: 844 }) {
         premium_until: plan === "premium" ? "2028-01-01T00:00:00.000Z" : null,
         is_admin: false
       }];
-    } else if (endpoint === "/rpc/get_my_candidature_quota") {
+    } else if (endpoint.endsWith("/rest/v1/rpc/get_my_candidature_quota")) {
       payload = plan === "premium"
         ? { premium: true, used: 0, limit: 0 }
         : { premium: false, used: 3, limit: 3 };
-    } else if (endpoint === "/rpc/get_my_web_tracking_counts") {
+    } else if (endpoint.endsWith("/rest/v1/rpc/get_my_web_tracking_counts")) {
       payload = { replies: 2, followups: 1, interviews: 1 };
-    } else if (endpoint === "/rest/v1/user_applications" && method === "POST") {
+    } else if (endpoint.endsWith("/rest/v1/user_applications") && method === "POST") {
       writes.push(request.postDataJSON());
       payload = [];
     } else if (endpoint === "/functions/v1/stripe-live-billing" ||
@@ -136,12 +136,27 @@ async function assertNoHorizontalOverflow(page, label) {
   const dimensions = await page.evaluate(() => ({
     viewport: window.innerWidth,
     client: document.documentElement.clientWidth,
-    scroll: document.documentElement.scrollWidth
+    scroll: document.documentElement.scrollWidth,
+    offenders: Array.from(document.body.querySelectorAll("*")).map(element => {
+      const rect = element.getBoundingClientRect();
+      return {
+        tag: element.tagName.toLowerCase(),
+        id: element.id,
+        className: typeof element.className === "string" ? element.className.slice(0, 100) : "",
+        left: Math.round(rect.left),
+        right: Math.round(rect.right),
+        width: Math.round(rect.width),
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth
+      };
+    }).filter(element => element.right > window.innerWidth + 1 || element.left < -1 ||
+      element.scrollWidth > element.clientWidth + 1).slice(0, 12)
   }));
   assert.ok(
     dimensions.scroll <= dimensions.client + 1,
     label + " déborde horizontalement: scrollWidth=" + dimensions.scroll +
-      ", clientWidth=" + dimensions.client + ", viewport=" + dimensions.viewport
+      ", clientWidth=" + dimensions.client + ", viewport=" + dimensions.viewport +
+      ", éléments=" + JSON.stringify(dimensions.offenders)
   );
 }
 
