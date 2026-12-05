@@ -80,6 +80,7 @@ async function openFixture(plan, viewport = { width: 390, height: 844 }) {
     const endpoint = url.pathname.replace("/mock-supabase", "");
     const method = request.method();
     let payload = [];
+    let status = 200;
 
     if (endpoint === "/rest/v1/profiles") {
       payload = [{
@@ -103,10 +104,13 @@ async function openFixture(plan, viewport = { width: 390, height: 844 }) {
     } else if (endpoint === "/functions/v1/stripe-live-billing" ||
                endpoint === "/functions/v1/stripe-sandbox-billing") {
       payload = { available: false, mode: "unavailable" };
+    } else if (endpoint.endsWith("/functions/v1/app-services")) {
+      status = 403;
+      payload = { message: "Quota Free simulé atteint (3/3)." };
     }
 
     await route.fulfill({
-      status: 200,
+      status,
       contentType: "application/json; charset=utf-8",
       body: JSON.stringify(payload)
     });
@@ -226,6 +230,16 @@ test("parcours Free simulé: quota, notifications, clavier, formulaire et brouil
   await page.keyboard.press("Escape");
   assert.equal(await menu.getAttribute("aria-expanded"), "false");
   assert.equal(await page.evaluate(() => document.activeElement?.id), "menu-toggle");
+
+  await menu.click();
+  await page.locator('.sidebar .nav-item[data-view="companies"]').click();
+  await page.waitForFunction(() => document.querySelector("#companies-view")?.classList.contains("active"));
+  assert.match(await page.locator(".search-foot").textContent(), /Gratuit : 3 recherches Internet par mois/);
+  await page.locator("#company-search-submit").click();
+  const completeSearch = page.locator("#company-search-message").getByRole("button", { name: /Compléter par Internet/ });
+  await completeSearch.waitFor();
+  await completeSearch.click();
+  await page.locator("#company-search-message").getByText("Quota Free simulé atteint (3/3).").waitFor();
 
   await menu.click();
   await page.locator('.sidebar .nav-item[data-view="documents"]').click();
