@@ -67,3 +67,12 @@ test("cache-writer migrations preserve service access and revoke user access in 
     assertWriterPermissions();
   }
 });
+
+test("a cache write failure cannot discard successful company search results", () => {
+  const writeStart = edge.indexOf('if (searchResults.companies.length) {');
+  const writeEnd = edge.indexOf('return searchResults;', writeStart);
+  assert.ok(writeStart >= 0 && writeEnd > writeStart);
+  const writeBlock = edge.slice(writeStart, writeEnd);
+  assert.match(writeBlock, /try\s*\{[\s\S]*await callCreditRpc\("remember_geocoded_company_search"/);
+  assert.match(writeBlock, /catch \(error\)\s*\{[\s\S]*console\.error\("Company search completed but cache write failed"/);
+});
