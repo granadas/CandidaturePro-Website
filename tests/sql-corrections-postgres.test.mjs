@@ -105,7 +105,7 @@ test("production SQL corrections preserve Premium and server-only cache rules in
     "  'public.remember_company_directory(text,text,text,text,text)'::regprocedure",
     ")"
   ].join("\n")]).trim();
-  assert.equal(cachePrivileges, "true", "cache write grants must remain service_role-only");
+  assert.equal(cachePrivileges, "t", "cache write grants must remain service_role-only");
 
   const cacheWrite = [
     "BEGIN;",
