@@ -53,5 +53,5 @@ test("public pricing and signup copy agree on three free monthly searches", () =
   has(homepage, /effectuer 3 recherches par mois au total, entre les recherches d’entreprises et les recherches Internet/, "public FAQ limit");
   has(homepage, /service en ligne/i, "website-first presentation");
   assert.doesNotMatch(homepage, /5 candidatures par mois/);
-  has(read("../app/index.html"), /formule gratuite : 3 recherches gratuites par mois au total, entre les recherches d’entreprises et les recherches Internet/, "signup notice");
+  has(read("../app/index.html"), /Votre compte commence avec 3 recherches gratuites par mois au total, entre les recherches d’entreprises et les recherches Internet/, "signup notice");
 });
