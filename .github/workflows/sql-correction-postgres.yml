@@ -38,4 +38,4 @@ jobs:
       - name: Apply proposed rules to a disposable PostgreSQL fixture
         env:
           CANDIDATURE_SQL_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/candidaturepro_sql_test
-        run: node --test tests/sql-corrections-postgres.test.mjs
+        run: node --test tests/sql-corrections-postgres.test.mjs tests/active-session-postgres.test.mjs

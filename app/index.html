@@ -50,7 +50,7 @@
     <main>
       <header class="topbar">
         <button id="menu-toggle" class="menu-toggle" aria-label="Ouvrir le menu" aria-controls="main-sidebar" aria-expanded="false">☰</button>
-        <div><strong id="page-title">Tableau de bord</strong><small id="account-label">Espace candidat</small></div>
+        <div><strong id="page-title">Tableau de bord</strong><small id="account-label">Espace candidat</small><small id="active-session-status" role="status" hidden></small></div>
         <button id="open-login" class="primary">Se connecter</button>
       </header>
 
@@ -250,6 +250,7 @@
               <option value="interview">Entretiens</option>
               <option value="scheduled">Relances programmées</option>
               <option value="due">Relances à faire</option>
+              <option value="uncertain">Envois à vérifier</option>
             </select></label>
             <label class="inline-toggle"><input id="tracking-hidden" type="checkbox"> Voir les dossiers masqués</label>
           </div>
