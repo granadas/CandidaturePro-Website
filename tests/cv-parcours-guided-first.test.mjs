@@ -23,5 +23,5 @@ test("CV manual editors stay collapsed and preserve all text fields", () => {
     assert.ok(rawEditor, field + " doit rester éditable dans son panneau manuel replié");
   }
   assert.equal((section.match(/<details class="wide cv-raw-editor" open>/g) || []).length, 0);
-  assert.match(section, /<details class="wide cv-entry-builder" open><summary>\+ Ajouter une expérience facilement<\\/summary>/);
+  assert.ok(section.includes('<details class="wide cv-entry-builder" open><summary>+ Ajouter une expérience facilement</summary>'));
 });
