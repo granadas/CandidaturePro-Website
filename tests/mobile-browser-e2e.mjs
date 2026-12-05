@@ -92,7 +92,9 @@ async function openFixture(plan, viewport = { width: 390, height: 844 }) {
         premium_until: plan === "premium" ? "2028-01-01T00:00:00.000Z" : null,
         is_admin: false
       }];
-    } else if (endpoint.endsWith("/rest/v1/rpc/get_reusable_company_search")) {\n      payload = [{ company_name: "Entreprise fictive", city: "Genève", sector: "Tous les secteurs" }];\n    } else if (endpoint.endsWith("/rest/v1/rpc/get_my_candidature_quota")) {
+    } else if (endpoint.endsWith("/rest/v1/rpc/get_reusable_company_search")) {
+      payload = [{ company_name: "Entreprise fictive", city: "Genève", sector: "Tous les secteurs" }];
+    } else if (endpoint.endsWith("/rest/v1/rpc/get_my_candidature_quota")) {
       payload = plan === "premium"
         ? { premium: true, used: 0, limit: 0 }
         : { premium: false, used: 3, limit: 3 };
