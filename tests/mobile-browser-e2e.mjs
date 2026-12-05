@@ -236,7 +236,7 @@ test("parcours Free simulé: quota, notifications, clavier, formulaire et brouil
   await menu.click();
   await page.locator('.sidebar .nav-item[data-view="companies"]').click();
   await page.waitForFunction(() => document.querySelector("#companies-view")?.classList.contains("active"));
-  assert.match(await page.locator(".search-foot").textContent(), /Gratuit : 3 recherches Internet par mois/);
+  assert.match(await page.locator(".search-foot").textContent(), /Gratuit : 3 recherches d’entreprises et Internet par mois au total/);
   await page.locator("#company-search-submit").click();
   const completeSearch = page.locator("#company-search-message").getByRole("button", { name: /Compléter par Internet/ });
   await completeSearch.waitFor();
