@@ -26,6 +26,31 @@ Deno.serve(async (req) => {
 
     const { action, payload } = await req.json();
 
+    if (["active_session_claim", "active_session_check", "active_session_close"].includes(action)) {
+      const rolloutEnabled = Deno.env.get("SINGLE_DEVICE_SESSION_ENABLED") === "true";
+      const rolloutUsers = (Deno.env.get("SINGLE_DEVICE_SESSION_USER_IDS") ?? "")
+        .split(",").map(value => value.trim()).filter(Boolean);
+      const userEnabled = rolloutEnabled && (!rolloutUsers.length || rolloutUsers.includes(authResult.user.id));
+      if (!userEnabled) return json({ enabled: false, active: true }, 200);
+
+      const sessionToken = typeof payload?.sessionToken === "string" ? payload.sessionToken : "";
+      if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(sessionToken) ||
+          sessionToken === "00000000-0000-0000-0000-000000000000") {
+        return json({ message: "Identifiant de session appareil invalide." }, 400);
+      }
+      const parameters = { p_user_id: authResult.user.id, p_session_token: sessionToken };
+      if (action === "active_session_claim") {
+        const result = await callCreditRpc("claim_account_active_session", parameters);
+        return json({ enabled: true, active: result?.active === true, replaced: result?.replaced === true }, 200);
+      }
+      if (action === "active_session_check") {
+        const result = await callCreditRpc("is_account_active_session", parameters);
+        return json({ enabled: true, active: result === true }, 200);
+      }
+      const result = await callCreditRpc("close_account_active_session", parameters);
+      return json({ enabled: true, closed: result === true }, 200);
+    }
+
     if (action === "company_search") {
       if (!locationKey) {
         return json({ message: "Service de recherche non configuré." }, 500);

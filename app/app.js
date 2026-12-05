@@ -10,6 +10,9 @@
 
   const config = window.CANDIDATURE_PRO_CONFIG || {};
   const storageKey = "candidature-pro-web-session";
+  const activeDeviceEnabled = config.singleDeviceSessionsEnabled === true;
+  const activeDeviceState = { ready: false, enabled: false, active: false, userId: null, token: null };
+  const activeDeviceStatus = document.querySelector("#active-session-status");
   const microsoftFlowKey = "candidature-pro-microsoft-oauth";
   let profile = null;
   let accountLastRefreshed = 0;
@@ -149,6 +152,125 @@
   function getSession() {
     try { return JSON.parse(localStorage.getItem(storageKey) || "null"); }
     catch { return null; }
+  }
+
+  function getDeviceSessionToken(userId) {
+    const key = "candidature-pro-device-session:" + userId;
+    let token = localStorage.getItem(key);
+    if (!token || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(token) ||
+        token === "00000000-0000-0000-0000-000000000000") {
+      token = crypto.randomUUID();
+      localStorage.setItem(key, token);
+    }
+    return token;
+  }
+
+  async function activeDeviceRequest(action, session, token) {
+    const response = await fetch(config.supabaseUrl + "/functions/v1/app-services", {
+      method: "POST",
+      headers: {
+        apikey: config.supabasePublishableKey,
+        Authorization: "Bearer " + session.access_token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ action, payload: { sessionToken: token } })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.message || "La vérification de l’appareil est indisponible.");
+    return result;
+  }
+
+  async function establishActiveDeviceSession(reconnect = false) {
+    if (!activeDeviceEnabled) return;
+    const session = await ensureSession();
+    if (!session?.user?.id) return;
+    const key = "candidature-pro-device-session:" + session.user.id;
+    const hadToken = Boolean(localStorage.getItem(key));
+    const token = getDeviceSessionToken(session.user.id);
+    const result = await activeDeviceRequest(
+      reconnect || !hadToken
+        ? "active_session_claim" : "active_session_check",
+      session,
+      token
+    );
+    if (!result.enabled) {
+      activeDeviceState.ready = true;
+      activeDeviceState.enabled = false;
+      activeDeviceState.active = true;
+      activeDeviceState.userId = session.user.id;
+      activeDeviceState.token = token;
+      activeDeviceStatus.hidden = true;
+      activeDeviceStatus.textContent = "";
+      return;
+    }
+    activeDeviceState.ready = true;
+    activeDeviceState.enabled = true;
+    activeDeviceState.active = result.active === true;
+    activeDeviceState.userId = session.user.id;
+    activeDeviceState.token = token;
+    if (!activeDeviceState.active) {
+      activeDeviceStatus.textContent = "Cette session a été remplacée sur un autre appareil. Reconnectez-vous ici pour reprendre l’accès.";
+      activeDeviceStatus.hidden = false;
+      throw new Error(activeDeviceStatus.textContent);
+    }
+    activeDeviceStatus.hidden = true;
+    activeDeviceStatus.textContent = "";
+  }
+
+  async function assertActiveDeviceSession(session) {
+    if (!activeDeviceEnabled) return;
+    if (!activeDeviceState.ready) {
+      activeDeviceStatus.textContent = "Vérification de l’appareil indisponible. Vos données de connexion sont conservées; réessayez lorsque le réseau revient.";
+      activeDeviceStatus.hidden = false;
+      throw new Error(activeDeviceStatus.textContent);
+    }
+    if (!activeDeviceState.enabled) return;
+    if (!session?.user?.id || session.user.id !== activeDeviceState.userId || !activeDeviceState.token) {
+      throw new Error("La session appareil n’est pas initialisée. Reconnectez-vous.");
+    }
+    try {
+      const result = await activeDeviceRequest("active_session_check", session, activeDeviceState.token);
+      if (!result.enabled) {
+        activeDeviceState.enabled = false;
+        activeDeviceStatus.hidden = true;
+        return;
+      }
+      if (result.active !== true) {
+        activeDeviceState.active = false;
+        activeDeviceStatus.textContent = "Cette session a été remplacée sur un autre appareil. Reconnectez-vous ici pour reprendre l’accès.";
+        activeDeviceStatus.hidden = false;
+        throw new Error(activeDeviceStatus.textContent);
+      }
+      activeDeviceState.active = true;
+      activeDeviceStatus.hidden = true;
+      activeDeviceStatus.textContent = "";
+    } catch (error) {
+      if (error.message.includes("remplacée")) throw error;
+      activeDeviceStatus.textContent = "Vérification de l’appareil indisponible. Vos données de connexion sont conservées; réessayez lorsque le réseau revient.";
+      activeDeviceStatus.hidden = false;
+      throw new Error(activeDeviceStatus.textContent);
+    }
+  }
+
+  async function closeActiveDeviceSession() {
+    if (!activeDeviceEnabled) return;
+    const session = getSession();
+    if (!session?.user?.id) return;
+    const key = "candidature-pro-device-session:" + session.user.id;
+    const token = localStorage.getItem(key);
+    if (!token) return;
+    try {
+      await activeDeviceRequest("active_session_close", session, token);
+      localStorage.removeItem(key);
+    } catch {
+      // Keep the device token so a later reconnect can safely claim or verify it.
+    } finally {
+      activeDeviceState.enabled = false;
+      activeDeviceState.active = false;
+      activeDeviceState.ready = false;
+      activeDeviceState.userId = null;
+      activeDeviceState.token = null;
+    }
   }
 
   function setSession(session) {
@@ -572,6 +694,7 @@
     const session = await ensureSession();
     if (!session || generation !== sessionGeneration || getSession()?.user?.id !== session.user?.id)
       throw new Error("La session a changé. Reconnectez-vous avant de relancer la recherche.");
+    await assertActiveDeviceSession(session);
     const response = await fetch(config.supabaseUrl + "/rest/v1/" + path, {
       headers: {
         "apikey": config.supabasePublishableKey,
@@ -600,6 +723,7 @@
     const session = await ensureSession();
     if (!session || generation !== sessionGeneration || getSession()?.user?.id !== session.user?.id)
       throw new Error("La session a changé. Reconnectez-vous avant de modifier vos données.");
+    await assertActiveDeviceSession(session);
     const response = await fetch(config.supabaseUrl + "/rest/v1/" + path, {
       method,
       headers: {
@@ -629,6 +753,7 @@
     const generation = sessionGeneration;
     const session = await ensureSession();
     if (!session || generation !== sessionGeneration || getSession()?.user?.id !== session.user?.id) throw new Error("Connectez-vous pour enregistrer votre profil.");
+    await assertActiveDeviceSession(session);
     const response = await fetch(config.supabaseUrl + "/rest/v1/rpc/" + name, {
       method: "POST",
       headers: {
@@ -666,6 +791,7 @@
     const generation = sessionGeneration;
     const session = await ensureSession();
     if (!session || generation !== sessionGeneration || getSession()?.user?.id !== session.user?.id) throw new Error("Connectez-vous pour continuer.");
+    await assertActiveDeviceSession(session);
     const response = await fetch(config.supabaseUrl + "/functions/v1/" + name, {
       method: "POST",
       headers: {
@@ -1469,6 +1595,11 @@
     try { return JSON.parse(sessionStorage.getItem(followupDraftKey(userId, id)) || "null"); }
     catch { return null; }
   }
+  function hasUncertainFollowup(userId, id) {
+    const saved = readFollowupDraft(userId, id);
+    return typeof saved?.requestId === "string" && Boolean(saved.requestId) &&
+      typeof saved.message === "string" && Boolean(saved.message.trim());
+  }
   function saveFollowupDraft(userId, row) {
     try {
       sessionStorage.setItem(followupDraftKey(userId, row.id), JSON.stringify({
@@ -1669,7 +1800,8 @@
       reply: row => Boolean(row.last_inbound_at) || row.status === "reply_received",
       interview: row => row.status === "interview",
       scheduled: row => Boolean(row.next_follow_up_at) && ["sent", "reply_received"].includes(row.status),
-      due: followUpDue
+      due: followUpDue,
+      uncertain: row => hasUncertainFollowup(getSession()?.user?.id, row.id)
     };
     const matchesFilter = filters[trackingFilter.value] || (() => true);
     let visible = 0;
@@ -1694,7 +1826,9 @@
 
   function selectedFollowUps() {
     const selection = new Set([...trackingList.querySelectorAll("[data-followup-choice]:checked")].map(input => input.value));
-    return trackingRows.filter(row => selection.has(row.id) && canFollowUp(row));
+    const userId = getSession()?.user?.id;
+    return trackingRows.filter(row => selection.has(row.id) &&
+      (canFollowUp(row) || hasUncertainFollowup(userId, row.id)));
   }
 
   function updateFollowupSelection() {
@@ -1857,8 +1991,9 @@
           (overdue ? " · Relance en retard" : "") + '</small>' +
           (hasUnreadReply(row) ? '<strong class="badge">Non lue</strong>' : '') +
           (action ? '<p class="tracking-action">' + escapeHtml(action) + '</p>' : '') +
-          (canFollowUp(row)
-            ? '<label><input type="checkbox" data-followup-choice value="' + escapeHtml(row.id) + '"> Sélectionner pour relance</label>' : '') +
+          (canFollowUp(row) || hasUncertainFollowup(userId, row.id)
+            ? '<label><input type="checkbox" data-followup-choice value="' + escapeHtml(row.id) + '"> ' +
+              (hasUncertainFollowup(userId, row.id) ? 'Vérifier ou reprendre la relance' : 'Sélectionner pour relance') + '</label>' : '') +
           (row.last_inbound_at ? '<button type="button" class="secondary compact" data-open-reply="' +
             escapeHtml(row.id) + '">Lire la réponse</button>' : '') +
           (row.sent_at ? '<button type="button" class="secondary compact" data-tracking-resend="' + escapeHtml(row.id) + '">Préparer un nouvel envoi</button>' : '') +
@@ -3210,6 +3345,7 @@
   let documentsRequest = 0;
 
   async function documentRequest(session, path, options = {}) {
+    await assertActiveDeviceSession(session);
     const response = await fetch(config.supabaseUrl + "/storage/v1/object/" + path, {
       ...options,
       headers: {
@@ -4250,7 +4386,7 @@
     }
   });
 
-  signOutButton.addEventListener("click", () => {
+  signOutButton.addEventListener("click", async () => {
     profile = null; passwordRecoveryStatus.textContent = "";
     ++backupRequest; backupCandidate = null; backupFile.value = ""; backupPreview.textContent = backupStatus.textContent = "";
     if (passwordDialog.open) passwordDialog.close();
@@ -4284,6 +4420,7 @@
     supportForm.reset();
     document.querySelector("#support-report-status").textContent = "";
     document.querySelector("#cv-preview").replaceChildren();
+    await closeActiveDeviceSession();
     sessionStorage.removeItem(gmailFlowKey);
     documentForm.reset();
     documentForm.hidden = true;
@@ -4323,6 +4460,7 @@
         session = normalizeSession(result.session);
       } else session = await signIn(email, password);
       profile = null; setSession(session);
+      await establishActiveDeviceSession(true);
       await touchMyProfileLogin();
       showView("dashboard"); dialog.close(); loginForm.reset(); pendingConfirmationEmail = null;
       await loadDashboard().catch(error => { document.querySelector("#account-label").textContent = error.message; });
@@ -5224,6 +5362,11 @@
     const signupConfirmation = await window.CP_SIGNUP.complete(getSession()?.user?.email || null);
     if (signupConfirmation?.session) { profile = null; setSession(normalizeSession(signupConfirmation.session)); }
     await ensureSession();
+    try { await establishActiveDeviceSession(false); }
+    catch (error) {
+      activeDeviceStatus.textContent = error.message;
+      activeDeviceStatus.hidden = false;
+    }
     await touchMyProfileLogin();
     renderAccount();
     showView("dashboard", false);

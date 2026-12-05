@@ -62,6 +62,33 @@ async function openFixture(plan, viewport = { width: 390, height: 844 }, options
   const writes = [];
   const externalSupabaseRequests = [];
   const providerRequests = [];
+  const activeSessionRequests = [];
+  const activeSessionLedger = options.activeSessionLedger || new Map();
+  let failNextActiveSessionCheck = false;
+  const followupAttempts = new Map();
+  const followupApp = {
+    id: "fake-followup-application-0001",
+    user_id: "00000000-0000-4000-8000-000000000001",
+    company_name: "Employeur fictif",
+    company_city: "Genève",
+    company_email: "rh@example.invalid",
+    job_title: "Assistante administrative",
+    status: "sent",
+    sent_at: new Date(Date.now() - 40 * 86400000).toISOString(),
+    next_follow_up_at: new Date(Date.now() - 86400000).toISOString(),
+    last_inbound_at: null,
+    last_automatic_reply_at: null,
+    last_human_reply_at: null,
+    last_reply_read_at: null,
+    last_follow_up_sent_at: null,
+    follow_up_delay_days: 10,
+    hidden_at: null,
+    notes: null,
+    updated_at: "2026-01-01T12:00:00.000Z",
+    last_activity_at: new Date(Date.now() - 40 * 86400000).toISOString()
+  };
+  let failNextFollowupResponse = false;
+  let followupScenario = false;
 
   page.on("request", request => {
     if (new URL(request.url()).hostname.endsWith(".supabase.co")) {
@@ -72,7 +99,7 @@ async function openFixture(plan, viewport = { width: 390, height: 844 }, options
   await page.route("**/app/config.js", route => route.fulfill({
     status: 200,
     contentType: "text/javascript; charset=utf-8",
-    body: "window.CANDIDATURE_PRO_CONFIG = Object.freeze({ supabaseUrl: location.origin + '/mock-supabase', supabasePublishableKey: 'fixture-only' });"
+    body: "window.CANDIDATURE_PRO_CONFIG = Object.freeze({ supabaseUrl: location.origin + '/mock-supabase', supabasePublishableKey: 'fixture-only', singleDeviceSessionsEnabled: " + (options.enableSingleDeviceSessions === true) + " });"
   }));
 
   await page.route("**/mock-supabase/**", async route => {
@@ -83,9 +110,12 @@ async function openFixture(plan, viewport = { width: 390, height: 844 }, options
     let payload = [];
     let status = 200;
 
-    if (endpoint === "/rest/v1/profiles") {
+    if (endpoint.startsWith("/auth/v1/token")) {
+      payload = { access_token: "fixture-access-token", refresh_token: "fixture-refresh-token",
+        expires_in: 3600, user: { id: options.userId || "00000000-0000-4000-8000-000000000001", email: "fixture@example.invalid" } };
+    } else if (endpoint === "/rest/v1/profiles") {
       payload = [{
-        id: "00000000-0000-4000-8000-000000000001",
+        id: options.userId || "00000000-0000-4000-8000-000000000001",
         candidate_first_name: "Camille",
         candidate_last_name: "Exemple",
         candidate_email: "fixture@example.invalid",
@@ -100,7 +130,18 @@ async function openFixture(plan, viewport = { width: 390, height: 844 }, options
         ? { premium: true, used: 0, limit: 0 }
         : { premium: false, used: 3, limit: 3 };
     } else if (endpoint.endsWith("/rest/v1/rpc/get_my_web_tracking_counts")) {
-      payload = { replies: 2, followups: 1, interviews: 1 };
+      payload = followupScenario
+        ? { replies: followupApp.last_human_reply_at ? 1 : 0,
+            followups: followupApp.next_follow_up_at ? 1 : 0, interviews: 1 }
+        : { replies: 2, followups: 1, interviews: 1 };
+    } else if (endpoint.endsWith("/rest/v1/user_applications") && method === "GET" &&
+               url.searchParams.get("select")?.includes("next_follow_up_at")) {
+      payload = followupApp.hidden_at && url.searchParams.has("hidden_at") ? [] : [{ ...followupApp }];
+    } else if (endpoint.endsWith("/rest/v1/user_applications") && method === "PATCH" &&
+               url.searchParams.has("id")) {
+      const patch = request.postDataJSON();
+      Object.assign(followupApp, patch, { updated_at: new Date().toISOString() });
+      payload = [{ id: followupApp.id }];
     } else if (endpoint.endsWith("/rest/v1/user_applications") && method === "GET" && options.includeApplication) {
       payload = [{
         id: "fake-application-0001",
@@ -121,15 +162,53 @@ async function openFixture(plan, viewport = { width: 390, height: 844 }, options
     } else if (endpoint === "/functions/v1/gmail-web" || endpoint === "/functions/v1/outlook-web") {
       const body = request.postDataJSON();
       providerRequests.push({ provider: endpoint.endsWith("gmail-web") ? "gmail" : "outlook", body });
-      payload = body.action === "status"
-        ? { configured: true, connected: true }
-        : { sent: true, message_id: "fake-provider-message-id" };
+      if (body.action === "status") payload = { configured: true, connected: true };
+      else if (body.action === "send_followup") {
+        const prior = followupAttempts.get(body.requestId);
+        if (prior) {
+          payload = { sent: true, tracked: true, duplicate: true };
+        } else {
+          followupAttempts.set(body.requestId, body.applicationId);
+          followupApp.last_follow_up_sent_at = new Date().toISOString();
+          followupApp.last_activity_at = followupApp.last_follow_up_sent_at;
+          followupApp.next_follow_up_at = new Date(Date.now() + followupApp.follow_up_delay_days * 86400000).toISOString();
+          payload = { sent: true, tracked: true };
+          if (failNextFollowupResponse) {
+            failNextFollowupResponse = false;
+            await route.abort("connectionreset");
+            return;
+          }
+        }
+      } else payload = { sent: true, message_id: "fake-provider-message-id" };
     } else if (endpoint === "/functions/v1/stripe-live-billing" ||
                endpoint === "/functions/v1/stripe-sandbox-billing") {
       payload = { available: false, mode: "unavailable" };
     } else if (endpoint.endsWith("/functions/v1/app-services")) {
-      status = 403;
-      payload = { message: "Quota Free simulé atteint (3/3)." };
+      const body = request.postDataJSON();
+      if (body.action.startsWith("active_session_")) {
+        const userId = options.userId || "00000000-0000-4000-8000-000000000001";
+        const token = body.payload?.sessionToken;
+        activeSessionRequests.push({ action: body.action, userId, token });
+        if (body.action === "active_session_check" && failNextActiveSessionCheck) {
+          failNextActiveSessionCheck = false;
+          await route.abort("connectionreset");
+          return;
+        }
+        if (body.action === "active_session_claim") {
+          const previous = activeSessionLedger.get(userId);
+          activeSessionLedger.set(userId, token);
+          payload = { enabled: true, active: true, replaced: Boolean(previous && previous !== token) };
+        } else if (body.action === "active_session_check") {
+          payload = { enabled: true, active: activeSessionLedger.get(userId) === token };
+        } else {
+          const closed = activeSessionLedger.get(userId) === token;
+          if (closed) activeSessionLedger.delete(userId);
+          payload = { enabled: true, closed };
+        }
+      } else {
+        status = 403;
+        payload = { message: "Quota Free simulé atteint (3/3)." };
+      }
     }
 
     await route.fulfill({
@@ -144,7 +223,7 @@ async function openFixture(plan, viewport = { width: 390, height: 844 }, options
     refresh_token: "fixture-refresh-token",
     expires_at: Math.floor(Date.now() / 1000) + 3600,
     user: {
-      id: "00000000-0000-4000-8000-000000000001",
+      id: options.userId || "00000000-0000-4000-8000-000000000001",
       email: "fixture@example.invalid"
     }
   };
@@ -156,7 +235,11 @@ async function openFixture(plan, viewport = { width: 390, height: 844 }, options
   await page.waitForFunction(expectedPlan =>
     document.querySelector("#current-plan")?.textContent ===
       (expectedPlan === "premium" ? "Premium" : "Free"), plan);
-  return { page, writes, externalSupabaseRequests, providerRequests };
+  return { page, writes, externalSupabaseRequests, providerRequests, followupApp, followupAttempts,
+    enableFollowupScenario: () => { followupScenario = true; },
+    activeSessionLedger, activeSessionRequests,
+    failNextActiveSessionCheck: () => { failNextActiveSessionCheck = true; },
+    failNextFollowup: () => { failNextFollowupResponse = true; } };
 }
 
 async function assertNoHorizontalOverflow(page, label) {
@@ -298,6 +381,111 @@ test("parcours Free simulé: quota, notifications, clavier, formulaire et brouil
   assert.equal(writes[0].company_name, "Entreprise fictive de test");
   assert.deepEqual(externalSupabaseRequests, [], "aucune requête ne doit atteindre le vrai projet Supabase");
   await page.close();
+});
+
+test("parcours de relance simulé: programmation, notification, confirmation, suivi et anti-doublon réseau", async () => {
+  const { page, externalSupabaseRequests, providerRequests, followupApp, followupAttempts, enableFollowupScenario, failNextFollowup } = await openFixture("free");
+  enableFollowupScenario();
+  const menu = page.locator("#menu-toggle");
+  if (await menu.isVisible()) await menu.click();
+  await page.locator('.sidebar .nav-item[data-view="tracking"]').click();
+  await page.waitForFunction(() => document.querySelector("#tracking-view")?.classList.contains("active"));
+  await page.locator('#tracking-list [data-followup-choice][value="fake-followup-application-0001"]').waitFor();
+
+  assert.equal(await page.locator("#tracking-due-count").textContent(), "1", "le rappel échu doit apparaître dans les notifications de suivi");
+  assert.equal(await page.locator("#stat-followups").textContent(), "1", "le tableau de bord doit compter la relance programmée");
+  await page.locator('#tracking-list [data-followup-choice][value="fake-followup-application-0001"]').check();
+  await page.locator("#followup-batch").click();
+  const dialog = page.locator("#followup-dialog");
+  await dialog.locator("textarea").first().fill("Bonjour, ceci est une relance fictive de test.");
+  failNextFollowup();
+  await dialog.locator("#followup-form").evaluate(form => form.requestSubmit());
+  await page.locator("#followup-status").getByText(/incertain|erreur|réseau|fetch/i).waitFor({ timeout: 5000 }).catch(() => {});
+
+  // La première requête a atteint le faux fournisseur, mais sa réponse est perdue.
+  // Le brouillon garde le même UUID et une nouvelle tentative ne peut créer un second envoi.
+  assert.equal(followupAttempts.size, 1);
+  assert.ok(followupApp.last_follow_up_sent_at);
+  const firstRequest = providerRequests.filter(item => item.body.action === "send_followup");
+  assert.equal(firstRequest.length, 1);
+  const stored = await page.evaluate(() => Object.entries(sessionStorage).find(([key]) => key.startsWith("candidature-pro-followup:"))?.[1]);
+  assert.ok(stored, "l’identifiant de la tentative incertaine doit rester mémorisé");
+  assert.equal(JSON.parse(stored).requestId, firstRequest[0].body.requestId);
+
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("#current-plan")?.textContent === "Free");
+  if (await menu.isVisible()) await menu.click();
+  await page.locator('.sidebar .nav-item[data-view="tracking"]').click();
+  await page.waitForFunction(() => document.querySelector("#tracking-view")?.classList.contains("active"));
+  await page.locator('#tracking-list [data-followup-choice][value="fake-followup-application-0001"]').waitFor();
+  await page.locator('#tracking-filter').selectOption("uncertain");
+  await page.locator('#tracking-list [data-followup-choice][value="fake-followup-application-0001"]').check();
+  await page.locator("#followup-batch").click();
+  const retryDialog = page.locator("#followup-dialog");
+  assert.equal(await retryDialog.locator("textarea").first().inputValue(), "Bonjour, ceci est une relance fictive de test.");
+  assert.equal(await retryDialog.locator("#followup-confirm").isDisabled(), false);
+  await retryDialog.locator("#followup-form").evaluate(form => form.requestSubmit());
+  await page.locator("#followup-status").getByText(/relance envoyée/i).waitFor();
+  assert.equal(followupAttempts.size, 1, "la reprise doit réutiliser l’UUID et ne pas doubler l’envoi");
+  assert.equal(providerRequests.filter(item => item.body.action === "send_followup").length, 2);
+  assert.equal(providerRequests[0].body.requestId, providerRequests[1].body.requestId);
+  assert.equal(await page.evaluate(() => Object.keys(sessionStorage).some(key => key.startsWith("candidature-pro-followup:"))), false,
+    "après confirmation, le brouillon anti-doublon est supprimé");
+  assert.ok(followupApp.last_follow_up_sent_at);
+  assert.ok(Date.parse(followupApp.next_follow_up_at) > Date.now(), "la confirmation reporte la prochaine échéance");
+  assert.deepEqual(externalSupabaseRequests, [], "le parcours ne contacte jamais Supabase réel");
+  await page.close();
+});
+
+test("session appareil simulée: remplacement, reconnexion, fermeture conditionnelle et panne réseau", async () => {
+  const userId = "00000000-0000-4000-8000-000000000007";
+  const first = await openFixture("free", undefined, { enableSingleDeviceSessions: true, userId });
+  await first.page.waitForFunction(() => document.querySelector("#current-plan")?.textContent === "Free");
+  await first.page.waitForFunction(() => document.querySelector("#active-session-status")?.hidden === true);
+  assert.equal(first.activeSessionLedger.size, 1);
+  const tokenA = first.activeSessionLedger.get(userId);
+  assert.ok(first.activeSessionRequests.some(item => item.action === "active_session_claim" && item.token === tokenA));
+
+  const second = await openFixture("free", undefined, {
+    enableSingleDeviceSessions: true, userId, activeSessionLedger: first.activeSessionLedger
+  });
+  await second.page.waitForFunction(() => document.querySelector("#current-plan")?.textContent === "Free");
+  await second.page.waitForFunction(() => document.querySelector("#active-session-status")?.hidden === true);
+  const tokenB = second.activeSessionLedger.get(userId);
+  assert.notEqual(tokenA, tokenB, "chaque navigateur fictif reçoit un identifiant distinct");
+  assert.ok(second.activeSessionRequests.some(item => item.action === "active_session_claim" && item.token === tokenB));
+
+  await first.page.locator('[data-view-link="companies"]').first().click();
+  await first.page.locator("#company-search-form").evaluate(form => form.requestSubmit());
+  await first.page.locator("#company-search-message").getByText(/remplacée sur un autre appareil/i).waitFor();
+  assert.equal(await first.page.evaluate(() => JSON.parse(localStorage.getItem("candidature-pro-web-session"))?.user?.id), userId,
+    "le remplacement ne révoque ni n’efface la session Auth existante");
+  assert.equal(await second.page.locator("#active-session-status").isHidden(), true);
+
+  // Une panne de vérification conserve l’authentification et bloque l’opération protégée sans déconnexion.
+  second.failNextActiveSessionCheck();
+  await second.page.locator('[data-view-link="companies"]').first().click();
+  await second.page.locator("#company-search-form").evaluate(form => form.requestSubmit());
+  await second.page.locator("#company-search-message").getByText(/réseau revient/i).waitFor();
+  assert.equal(await second.page.evaluate(() => JSON.parse(localStorage.getItem("candidature-pro-web-session"))?.user?.id), userId);
+  assert.equal(second.activeSessionLedger.get(userId), tokenB);
+
+  // Signing out the replaced A cannot close the newer B reservation.
+  if (await first.page.locator("#menu-toggle").isVisible()) await first.page.locator("#menu-toggle").click();
+  await first.page.locator("#sign-out").click();
+  await first.page.waitForURL(baseUrl + "/");
+  assert.equal(first.activeSessionLedger.get(userId), tokenB,
+    "la fermeture retardée de A ne peut pas effacer la réservation plus récente de B");
+  assert.ok(first.activeSessionRequests.some(item => item.action === "active_session_close" && item.token === tokenA));
+  if (await second.page.locator("#menu-toggle").isVisible()) await second.page.locator("#menu-toggle").click();
+  await second.page.locator("#sign-out").click();
+  await second.page.waitForURL(baseUrl + "/");
+  assert.equal(second.activeSessionLedger.has(userId), false, "la déconnexion ferme la réservation active");
+  assert.ok(second.activeSessionRequests.some(item => item.action === "active_session_close" && item.token === tokenB));
+  assert.deepEqual(first.externalSupabaseRequests, []);
+  assert.deepEqual(second.externalSupabaseRequests, []);
+  await first.page.close();
+  await second.page.close();
 });
 
 test("parcours Premium simulé: modèles, jauge du CV et accès Premium", async () => {
