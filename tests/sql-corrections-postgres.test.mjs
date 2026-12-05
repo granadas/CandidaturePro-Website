@@ -31,7 +31,7 @@ function asUser(userId, statement) {
     "SET LOCAL ROLE authenticated;",
     "SET LOCAL request.jwt.claim.role = 'authenticated';",
     "SET LOCAL request.jwt.claim.sub = '" + userId + "';",
-    statement,
+    statement + ";",
     "ROLLBACK;"
   ].join("\n");
 }
