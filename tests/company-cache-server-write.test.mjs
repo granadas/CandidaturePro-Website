@@ -28,7 +28,7 @@ test("cache writer functions remain inaccessible to user JWT roles", () => {
 });
 
 test("the service-role follow-up terminates both function definitions", () => {
-  assert.ok(followupMigration.includes("return v_count;\nend;\n$function$;"));
+  assert.match(followupMigration, /return v_count;\nend;\n\$function\$;/);
   assert.equal((followupMigration.match(/\$function\$/g) || []).length, 4);
 });
 
