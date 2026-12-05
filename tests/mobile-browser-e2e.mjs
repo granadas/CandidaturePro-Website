@@ -344,7 +344,7 @@ for (const provider of ["gmail", "outlook"]) {
       "aucun envoi simulé avant confirmation");
 
     await page.locator("#send-submit").click();
-    await page.waitForFunction(() => document.querySelector("#batch-status")?.textContent.includes("Envoyée via"));
+    await page.waitForFunction(providerName => document.querySelector("#applications-message")?.textContent.includes("Candidature envoyée via " + providerName + "."), provider === "gmail" ? "Gmail" : "Outlook");
     const sends = providerRequests.filter(request => request.body.action === "send");
     assert.equal(sends.length, 1);
     assert.equal(sends[0].provider, provider);
