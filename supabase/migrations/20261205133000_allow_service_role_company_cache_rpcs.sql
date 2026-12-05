@@ -245,6 +245,7 @@ begin
     where c.search_key=v_key and c.cache_identity=v_identity;
   end loop;
   return v_count;
-end $function$;
+end;
+$function$;
 
 -- The existing EXECUTE ACL is intentionally preserved by CREATE OR REPLACE.
