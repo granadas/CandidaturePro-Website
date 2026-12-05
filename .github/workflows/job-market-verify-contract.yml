@@ -1,0 +1,24 @@
+name: Job market verifier contract
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/job-market-verify/**"
+      - "tests/job-market-verify-contract.test.mjs"
+      - ".github/workflows/job-market-verify-contract.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/job-market-verify/**"
+      - "tests/job-market-verify-contract.test.mjs"
+      - ".github/workflows/job-market-verify-contract.yml"
+
+jobs:
+  verifier-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/job-market-verify-contract.test.mjs
