@@ -1,0 +1,173 @@
+import { execFileSync } from "node:child_process";
+import assert from "node:assert/strict";
+import test from "node:test";
+
+const databaseUrl = process.env.CANDIDATURE_SQL_TEST_DATABASE_URL;
+
+function psql(args) {
+  return execFileSync("psql", [
+    databaseUrl,
+    "-X",
+    "-v",
+    "ON_ERROR_STOP=1",
+    ...args
+  ], { encoding: "utf8" });
+}
+
+function expectDenied(sql, pattern) {
+  let failure;
+  try {
+    psql(["-c", sql]);
+  } catch (error) {
+    failure = error;
+  }
+  assert.ok(failure, "expected the SQL statement to be rejected");
+  assert.match(String(failure.stderr), pattern);
+}
+
+function asUser(userId, statement) {
+  return [
+    "BEGIN;",
+    "SET LOCAL ROLE authenticated;",
+    "SET LOCAL request.jwt.claim.role = 'authenticated';",
+    "SET LOCAL request.jwt.claim.sub = '" + userId + "';",
+    statement,
+    "ROLLBACK;"
+  ].join("\n");
+}
+
+test("production SQL corrections preserve Premium and server-only cache rules in disposable PostgreSQL", {
+  skip: !databaseUrl
+}, () => {
+  const database = psql(["-A", "-t", "-c", "select current_database()"]).trim();
+  assert.equal(database, "candidaturepro_sql_test",
+    "refusing to alter a database not explicitly named candidaturepro_sql_test");
+
+  const bootstrap = [
+    "DO $roles$ BEGIN",
+    "  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN EXECUTE 'CREATE ROLE anon NOLOGIN'; END IF;",
+    "  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN EXECUTE 'CREATE ROLE authenticated NOLOGIN'; END IF;",
+    "  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN EXECUTE 'CREATE ROLE service_role NOLOGIN'; END IF;",
+    "END $roles$;",
+    "CREATE SCHEMA IF NOT EXISTS auth;",
+    "CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $auth$ SELECT NULLIF(current_setting('request.jwt.claim.sub', true), '')::uuid $auth$;",
+    "CREATE OR REPLACE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $auth$ SELECT NULLIF(current_setting('request.jwt.claim.role', true), '') $auth$;",
+    "GRANT USAGE ON SCHEMA auth TO authenticated, anon, service_role;",
+    "GRANT EXECUTE ON FUNCTION auth.uid(), auth.role() TO authenticated, anon, service_role;",
+    "CREATE TABLE public.company_search_cache (search_key text, cache_identity text, company_key text, company_id bigint, company_name text, city text, sector text, email text, website text, address text, phone text, source text, refreshed_at timestamptz, latitude float8, longitude float8, UNIQUE(search_key, cache_identity));",
+    "CREATE TABLE public.company_directory (company_key text PRIMARY KEY, company_name text, city text, website text, general_email text, hr_email text, company_status text, source text, updated_at timestamptz);",
+    "CREATE TABLE public.company_blocked_emails (company_key text, email text);",
+    "CREATE TABLE public.company_search_centers (city_key text PRIMARY KEY, latitude float8, longitude float8, updated_at timestamptz);",
+    "CREATE FUNCTION public.normalize_company_search_key(text, text, integer) RETURNS text LANGUAGE sql IMMUTABLE AS $norm$ SELECT lower($1 || '|' || $2 || '|' || $3::text) $norm$;",
+    "CREATE FUNCTION public.normalize_company_key(text, text) RETURNS text LANGUAGE sql IMMUTABLE AS $norm$ SELECT lower($1 || '|' || $2) $norm$;",
+    "CREATE FUNCTION public.remember_company_search(p_sector text, p_city text, p_radius text, p_companies jsonb) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $old$ BEGIN IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentification requise'; END IF; RETURN 0; END; $old$;",
+    "CREATE FUNCTION public.remember_geocoded_company_search(p_sector text, p_city text, p_radius text, p_companies jsonb, p_center jsonb) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'auth', 'pg_temp' AS $old$ BEGIN IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentification requise'; END IF; RETURN 0; END; $old$;",
+    "CREATE FUNCTION public.remember_company_directory(text, text, text, text, text) RETURNS boolean LANGUAGE sql AS $old$ SELECT true $old$;",
+    "REVOKE EXECUTE ON FUNCTION public.remember_company_search(text, text, text, jsonb), public.remember_geocoded_company_search(text, text, text, jsonb, jsonb), public.remember_company_directory(text, text, text, text, text) FROM PUBLIC, anon, authenticated;",
+    "GRANT EXECUTE ON FUNCTION public.remember_company_search(text, text, text, jsonb), public.remember_geocoded_company_search(text, text, text, jsonb, jsonb), public.remember_company_directory(text, text, text, text, text) TO service_role;",
+    "CREATE TABLE public.profiles (id uuid PRIMARY KEY, plan text NOT NULL, premium_until timestamptz);",
+    "INSERT INTO public.profiles(id, plan, premium_until) VALUES",
+    "  ('10000000-0000-0000-0000-000000000001', 'premium', NULL),",
+    "  ('10000000-0000-0000-0000-000000000002', 'free', NULL),",
+    "  ('10000000-0000-0000-0000-000000000003', 'premium', now() - interval '1 day');",
+    "CREATE TABLE public.web_cv_variants (id text PRIMARY KEY, user_id uuid NOT NULL, fields jsonb NOT NULL);",
+    "ALTER TABLE public.web_cv_variants ENABLE ROW LEVEL SECURITY;",
+    "CREATE POLICY own_cv_rows ON public.web_cv_variants FOR ALL TO authenticated USING (user_id = (SELECT auth.uid())) WITH CHECK (user_id = (SELECT auth.uid()));",
+    "GRANT SELECT, INSERT, UPDATE, DELETE ON public.web_cv_variants TO authenticated;",
+    "GRANT SELECT ON public.profiles TO authenticated;",
+    "INSERT INTO public.web_cv_variants(id, user_id, fields) VALUES",
+    "  ('premium-edit', '10000000-0000-0000-0000-000000000001', '{\"template\":\"classic\"}'),",
+    "  ('free-edit', '10000000-0000-0000-0000-000000000002', '{\"template\":\"classic\"}');"
+  ].join("\n");
+  psql(["-c", bootstrap]);
+
+  const cacheMigration = new URL(
+    "../supabase/migrations/20261205133000_allow_service_role_company_cache_rpcs.sql",
+    import.meta.url
+  ).pathname;
+  const cvMigration = new URL(
+    "../supabase/migrations/20261129220000_align_premium_cv_template_policy_with_editor.sql",
+    import.meta.url
+  ).pathname;
+  psql(["-f", cacheMigration]);
+  psql(["-f", cvMigration]);
+
+  const cachePrivileges = psql(["-A", "-t", "-c", [
+    "SELECT bool_and(",
+    "  has_function_privilege('service_role', p.oid, 'EXECUTE')",
+    "  AND NOT has_function_privilege('authenticated', p.oid, 'EXECUTE')",
+    "  AND NOT has_function_privilege('anon', p.oid, 'EXECUTE')",
+    ")",
+    "FROM pg_proc p",
+    "WHERE p.oid IN (",
+    "  'public.remember_company_search(text,text,text,jsonb)'::regprocedure,",
+    "  'public.remember_geocoded_company_search(text,text,text,jsonb,jsonb)'::regprocedure,",
+    "  'public.remember_company_directory(text,text,text,text,text)'::regprocedure",
+    ")"
+  ].join("\n")]).trim();
+  assert.equal(cachePrivileges, "true", "cache write grants must remain service_role-only");
+
+  const cacheWrite = [
+    "BEGIN;",
+    "SET LOCAL ROLE service_role;",
+    "SET LOCAL request.jwt.claim.role = 'service_role';",
+    "SET LOCAL request.jwt.claim.sub = '';",
+    "SELECT auth.uid() IS NULL AND auth.role() = 'service_role';",
+    "SELECT public.remember_company_search('fixture-sector', 'Fixture City', '10', '[{\"id\":\"7\",\"name\":\"Fixture Company\",\"city\":\"Fixture City\",\"sector\":\"fixture-sector\",\"address\":\"1 Test Street\",\"website\":\"https://example.test\",\"latitude\":46.2,\"longitude\":6.1}]'::jsonb);",
+    "SELECT public.remember_geocoded_company_search('fixture-sector', 'Fixture City', '10', '[{\"id\":\"8\",\"name\":\"Fixture Company Two\",\"city\":\"Fixture City\",\"sector\":\"fixture-sector\",\"address\":\"2 Test Street\",\"website\":\"https://example.test\",\"latitude\":46.2,\"longitude\":6.1}]'::jsonb, '{\"latitude\":46.2,\"longitude\":6.1}'::jsonb);",
+    "ROLLBACK;"
+  ].join("\n");
+  const cacheResult = psql(["-c", cacheWrite]);
+  assert.match(cacheResult, /t\s*\n/);
+  assert.match(cacheResult, /\n\s*1\s*\n/);
+  expectDenied([
+    "SET ROLE authenticated;",
+    "SET request.jwt.claim.role = 'authenticated';",
+    "SET request.jwt.claim.sub = '';",
+    "SELECT public.remember_company_search('fixture-sector', 'Fixture City', '10', '[]'::jsonb);"
+  ].join("\n"), /permission denied/i);
+  expectDenied([
+    "SET ROLE anon;",
+    "SET request.jwt.claim.role = 'anon';",
+    "SELECT public.remember_geocoded_company_search('fixture-sector', 'Fixture City', '10', '[]'::jsonb, '{}'::jsonb);"
+  ].join("\n"), /permission denied/i);
+
+  const activePremium = "10000000-0000-0000-0000-000000000001";
+  const free = "10000000-0000-0000-0000-000000000002";
+  const expiredPremium = "10000000-0000-0000-0000-000000000003";
+  for (const [index, template] of ["classic", "elegance", "prestige", "signature"].entries()) {
+    psql(["-c", asUser(activePremium,
+      "INSERT INTO public.web_cv_variants(id, user_id, fields) VALUES ('premium-" + index + "', '" + activePremium + "', '{\"template\":\"" + template + "\"}')")]);
+  }
+  psql(["-c", asUser(free,
+    "INSERT INTO public.web_cv_variants(id, user_id, fields) VALUES ('free-classic', '" + free + "', '{\"template\":\"classic\"}')")]);
+  for (const [index, template] of ["elegance", "prestige", "signature", "modern", "compact"].entries()) {
+    expectDenied(asUser(free,
+      "INSERT INTO public.web_cv_variants(id, user_id, fields) VALUES ('free-premium-" + index + "', '" + free + "', '{\"template\":\"" + template + "\"}')"),
+      /row-level security/i);
+  }
+  expectDenied(asUser(expiredPremium,
+    "INSERT INTO public.web_cv_variants(id, user_id, fields) VALUES ('expired-premium', '" + expiredPremium + "', '{\"template\":\"signature\"}')"),
+    /row-level security/i);
+  expectDenied(asUser(activePremium,
+    "INSERT INTO public.web_cv_variants(id, user_id, fields) VALUES ('foreign-owner', '" + free + "', '{\"template\":\"classic\"}')"),
+    /row-level security/i);
+
+  psql(["-c", asUser(activePremium,
+    "UPDATE public.web_cv_variants SET fields = '{\"template\":\"prestige\"}' WHERE id = 'premium-edit'")]);
+  expectDenied(asUser(free,
+    "UPDATE public.web_cv_variants SET fields = '{\"template\":\"elegance\"}' WHERE id = 'free-edit'"),
+    /row-level security/i);
+
+  const cvPolicies = psql(["-A", "-t", "-c", [
+    "SELECT bool_and(",
+    "  pg_get_expr(polwithcheck, polrelid) LIKE '%elegance%'",
+    "  AND pg_get_expr(polwithcheck, polrelid) LIKE '%prestige%'",
+    "  AND pg_get_expr(polwithcheck, polrelid) LIKE '%signature%'",
+    ")",
+    "FROM pg_policy",
+    "WHERE polrelid = 'public.web_cv_variants'::regclass",
+    "  AND polname IN ('CV template requires active Premium on insert', 'CV template requires active Premium on update')"
+  ].join("\n")]).trim();
+  assert.equal(cvPolicies, "t");
+});
