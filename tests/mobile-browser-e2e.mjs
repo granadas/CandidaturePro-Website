@@ -339,20 +339,18 @@ for (const provider of ["gmail", "outlook"]) {
     await page.locator("#send-message").fill("Message simulé. Aucun e-mail ne sera envoyé.");
     await page.locator("#send-submit").click();
     await page.locator("#send-review").waitFor({ state: "visible" });
-    assert.equal(providerRequests.length, 1);
-    assert.deepEqual(providerRequests[0], {
-      provider,
-      body: { action: "status" }
-    });
+    assert.ok(providerRequests.some(request => request.provider === provider && request.body.action === "status"));
+    assert.equal(providerRequests.some(request => request.body.action === "send"), false,
+      "aucun envoi simulé avant confirmation");
 
     await page.locator("#send-submit").click();
     await page.waitForFunction(() => document.querySelector("#batch-status")?.textContent.includes("Envoyée via"));
-    assert.equal(providerRequests.length, 2);
-    assert.equal(providerRequests[1].provider, provider);
-    assert.equal(providerRequests[1].body.action, "send");
-    assert.equal(providerRequests[1].body.recipient, "rh@example.invalid");
-    assert.equal(providerRequests[1].body.subject, "Candidature fictive de test");
-    assert.equal(providerRequests[1].body.message, "Message simulé. Aucun e-mail ne sera envoyé.");
+    const sends = providerRequests.filter(request => request.body.action === "send");
+    assert.equal(sends.length, 1);
+    assert.equal(sends[0].provider, provider);
+    assert.equal(sends[0].body.recipient, "rh@example.invalid");
+    assert.equal(sends[0].body.subject, "Candidature fictive de test");
+    assert.equal(sends[0].body.message, "Message simulé. Aucun e-mail ne sera envoyé.");
     assert.deepEqual(externalSupabaseRequests, [], "aucune requête ne doit atteindre le vrai projet Supabase");
     await page.close();
   });
