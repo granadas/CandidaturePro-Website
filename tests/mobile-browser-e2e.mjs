@@ -252,6 +252,8 @@ test("parcours Premium simulé: modèles, jauge du CV et accès Premium", async 
   const { page, externalSupabaseRequests } = await openFixture("premium");
   assert.equal(await page.locator("#current-plan").textContent(), "Premium");
   assert.match(await page.locator("#monthly-quota-detail").textContent(), /Envois illimités/);
+  const menu = page.locator("#menu-toggle");
+  if (await menu.isVisible()) await menu.click();
   await page.locator('.sidebar .nav-item[data-view="documents"]').click();
   await page.waitForFunction(() => document.querySelector("#documents-view")?.classList.contains("active"));
   assert.equal(await page.locator('#cv-template-select option[value="signature"]').isDisabled(), false);
