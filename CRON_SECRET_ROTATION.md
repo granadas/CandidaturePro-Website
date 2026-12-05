@@ -1,31 +1,29 @@
-# Rotation du secret cron et contrôle pg_net
+# Rotation du secret cron et contrôle `pg_net`
 
-## Constat vérifié le 5 décembre 2026
+## État observé le 5 décembre 2026
 
 - Les jobs actifs sont `weekly-job-market-refresh` (ID 1, lundi à 05:00) et `job-market-verify-every-30min` (ID 2, toutes les 30 minutes). Ils appellent `job-market-refresh` et `job-market-verify`.
-- Les deux Edge Functions lisent `JOB_MARKET_CRON_SECRET` et vérifient l’en-tête `x-job-market-secret`.
-- Le connecteur Supabase actuel ne permet ni d’écrire les secrets Edge/Vault, ni de modifier les commandes cron de façon contrôlée. La rotation n’a donc pas été exécutée.
-- La valeur compromise n’est pas incluse ici. Les deux commandes cron de production contiennent encore un secret en clair dans leur en-tête. Ne pas lire, copier, afficher ou journaliser cette valeur.
+- Les deux Edge Functions acceptent `JOB_MARKET_CRON_SECRET`. Le code accepte également temporairement `JOB_MARKET_CRON_SECRET_NEXT` afin de permettre une rotation sans pause des jobs.
+- La valeur compromise n’est pas incluse ici. Les commandes cron de production contiennent un secret en clair dans leur en-tête. Ne pas lire, copier, afficher ou journaliser cette valeur.
 - `pg_net` appartient à `supabase_admin`; le rôle projet `postgres` ne peut pas modifier ses ACL. Les révocations antérieures n’ont pas durci ses objets. Ne pas refaire ces révocations.
+- La rotation n’a pas été exécutée : le connecteur Supabase ne peut pas écrire les secrets Edge/Vault ni modifier les commandes cron de façon contrôlée.
 
-## Procédure de rotation à faire dans le Dashboard Supabase
+## Rotation sans arrêt planifié
 
-À effectuer avec un rôle Owner/Admin du projet. Les actions SQL sont limitées à `cron.alter_job` et `vault.create_secret`; aucune migration de schéma n’est requise.
+À effectuer avec un rôle Owner/Admin du projet. Les jobs restent actifs pendant toute la bascule. Ne lancez aucun job manuellement. Aucun crédit API ne doit être consommé pour ce changement.
 
-1. Générer un nouveau secret aléatoire d’au moins 32 octets dans un gestionnaire de mots de passe ou localement avec `openssl rand -base64 32`. Ne pas le mettre dans Git, une commande shell persistante, un ticket ou une conversation.
-2. Dans **Database → Cron Jobs**, désactiver les jobs ID 1 et 2. Vérifier uniquement leur nom, horaire et état inactif; ne pas afficher la colonne `command`. Cela évite toute exécution avec l’ancien secret pendant la bascule.
-3. Dans **Edge Functions → Secrets**, définir `JOB_MARKET_CRON_SECRET` à la nouvelle valeur.
-4. Dans **Database → Vault**, créer le secret `candidaturepro_job_market_cron_secret_v2` avec la même valeur. Utiliser l’interface Vault; ne jamais saisir la valeur littérale dans du SQL.
-5. Avec le SQL ci-dessous, remplacer les deux commandes des jobs. Elles utilisent le nom Vault, jamais la valeur en clair. Garder les jobs inactifs pendant cette étape.
-6. Vérifier sans exposer `cron.job.command` que les deux jobs gardent leurs IDs et horaires et que leurs commandes font référence à Vault. Ne pas afficher `vault.decrypted_secrets`, `net.http_request_queue.headers` ou les en-têtes dans les journaux.
-7. Réactiver les deux jobs. Ne pas lancer de job manuellement. Attendre une exécution planifiée normale et vérifier le statut de réponse sans afficher les en-têtes. Si le plafond des appels payants est atteint ou si les journaux montrent une erreur, laisser le job de refresh désactivé jusqu’au diagnostic.
-8. Après validation, supprimer l’ancienne valeur si elle existe dans Vault ou dans tout autre stockage contrôlé. Ne jamais réutiliser l’ancien secret.
+1. Générer un nouveau secret aléatoire d’au moins 32 octets dans un gestionnaire de mots de passe ou avec `openssl rand -base64 32`. Ne pas mettre sa valeur dans Git, une commande shell persistante, un ticket ou une conversation.
+2. Dans **Edge Functions → Secrets**, ajouter `JOB_MARKET_CRON_SECRET_NEXT` avec cette nouvelle valeur. Ne pas remplacer l’ancien secret à ce stade.
+3. Après la fusion du changement qui ajoute le support à deux secrets, déployer les deux Edge Functions `job-market-refresh` et `job-market-verify`. Vérifier dans le Dashboard que les deux déploiements sont terminés. Les appels utilisant l’ancien secret continuent alors de fonctionner; le nouveau est accepté aussi.
+4. Dans **Database → Vault**, créer `candidaturepro_job_market_cron_secret_v2` avec la nouvelle valeur, en utilisant le formulaire du Dashboard. Ne jamais saisir la valeur littérale dans du SQL.
+5. Dans le SQL Editor, exécuter les deux appels `cron.alter_job` ci-dessous pour remplacer la commande de chaque job, sans changer son ID, son horaire ou son état actif. `cron.alter_job` remplace chaque commande de façon atomique; les appels utilisant l’ancienne commande restent acceptés pendant la bascule.
+6. Vérifier seulement les noms, horaires, IDs et états des jobs; ne jamais sélectionner ni afficher `cron.job.command`. Vérifier que les invocations planifiées suivantes obtiennent une réponse réussie sans inspecter les en-têtes ou corps sensibles.
+7. Promouvoir la nouvelle valeur en définissant `JOB_MARKET_CRON_SECRET` sur le nouveau secret, puis supprimer `JOB_MARKET_CRON_SECRET_NEXT` dès que les requêtes utilisant l’ancienne commande ont terminé. Les deux commandes cron doivent déjà référencer Vault v2. Ne supprimer l’ancienne valeur d’aucun stockage contrôlé qu’après cette vérification.
+8. Si une erreur survient, laisser les jobs actifs et corriger la configuration tout en conservant temporairement les deux clés acceptées. Si une invocation planifiée approche du plafond payant, ne pas la relancer manuellement; attendre la fenêtre suivante ou mettre en pause uniquement après décision explicite.
 
-Pendant le bref arrêt, un rafraîchissement planifié peut être manqué; aucune exécution manuelle ne doit être utilisée pour le rattraper. L’activation des secrets Edge prend effet immédiatement, donc les jobs doivent rester inactifs jusqu’à ce que leurs commandes aient été changées.
+### SQL pour remplacer les commandes cron
 
-### SQL à exécuter dans le SQL Editor après création de l’entrée Vault
-
-Ces commandes conservent les IDs, horaires, base et utilisateur des deux jobs. Les appeler alors que les jobs sont inactifs.
+Exécuter après création de l’entrée Vault v2, pendant que les deux jobs restent actifs. Ces commandes ne contiennent aucun secret en clair.
 
 ```sql
 select cron.alter_job(
@@ -61,18 +59,14 @@ select cron.alter_job(
     );
   $job$
 );
-
--- Réactiver seulement après les vérifications sans divulguer les commandes.
-select cron.alter_job(job_id := 1, active := true);
-select cron.alter_job(job_id := 2, active := true);
 ```
 
-Le secret déchiffré est placé temporairement dans la file pg_net comme en-tête HTTP. Vault protège la valeur stockée au repos, mais ne chiffre pas cette copie temporaire. Si ce risque temporaire est inacceptable, demander à Supabase Support une procédure prise en charge côté plateforme avant la rotation.
+Do not query `vault.decrypted_secrets`, `net.http_request_queue.headers`, or the commands in `cron.job` for diagnostic output. Vault protects the value at rest, but `pg_net` temporarily stores the HTTP header while a request is queued. If this temporary copy is unacceptable, ask Supabase Support for a platform-supported alternative before rotating.
 
-## Synchronisation du code et contrôle pg_net
+## Contrôle `pg_net`
 
-La fonction `job-market-verify` active en production était absente du dépôt GitHub. Son code déployé est désormais ajouté sous `supabase/functions/job-market-verify/index.ts` avec un test de contrat. Cette synchronisation de source ne redéploie pas la fonction et ne change pas la production.
+Les appels planifiés ont besoin de `net.http_post` sous `postgres`; ne modifiez pas les ACL gérées par `supabase_admin`. Le durcissement de `pg_net` demande une solution prise en charge par Supabase ou une action de l’équipe plateforme.
 
-Les appels planifiés ont besoin de `net.http_post` sous `postgres`; ne pas modifier les ACL gérées par `supabase_admin`. Le durcissement de `pg_net` demande une solution prise en charge par Supabase ou une action de l’équipe plateforme.
+## Source et déploiement
 
-Pour toute vérification future, ne pas sélectionner `cron.job.command`, `net.http_request_queue.headers` ou la vue déchiffrée Vault dans les résultats destinés aux journaux.
+La fonction `job-market-verify` était absente du dépôt alors qu’elle était déployée en production; sa source et un test de contrat ont été ajoutés. Le code d’acceptation temporaire des deux secrets est également suivi dans Git, mais ce dépôt ne déploie pas automatiquement les Edge Functions. La fusion seule ne les déploie pas.
