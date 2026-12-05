@@ -41,3 +41,5 @@
 .demo-filter.active,.demo-filter[aria-pressed="true"]{background:#1468d8;color:#fff;border-color:#68b9ff}
 .demo-filter:focus-visible{outline:3px solid #8bd9ff;outline-offset:2px}
 .preview-row[hidden]{display:none!important}
+
+@media(max-width:720px){.faq-list summary{display:grid;grid-template-columns:minmax(0,1fr) 24px;align-items:start;gap:12px}.faq-list summary span{text-align:center}}
