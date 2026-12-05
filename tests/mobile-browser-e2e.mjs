@@ -320,6 +320,44 @@ test("parcours Premium simulé: modèles, jauge du CV et accès Premium", async 
   await page.close();
 });
 
+
+for (const provider of ["gmail", "outlook"]) {
+  test("simulation d’envoi " + provider + " avec faux endpoints uniquement", async () => {
+    const { page, providerRequests, externalSupabaseRequests } = await openFixture("premium", undefined, {
+      includeApplication: true
+    });
+    await page.route("https://gmail.googleapis.com/**", route => route.abort());
+    await page.route("https://graph.microsoft.com/**", route => route.abort());
+
+    const menu = page.locator("#menu-toggle");
+    if (await menu.isVisible()) await menu.click();
+    await page.locator('.sidebar .nav-item[data-view="applications"]').click();
+    await page.waitForFunction(() => document.querySelector("#applications-view")?.classList.contains("active"));
+    await page.locator('[data-action="send"]').click();
+    await page.locator("#send-provider").selectOption(provider);
+    await page.locator("#send-subject").fill("Candidature fictive de test");
+    await page.locator("#send-message").fill("Message simulé. Aucun e-mail ne sera envoyé.");
+    await page.locator("#send-submit").click();
+    await page.locator("#send-review").waitFor({ state: "visible" });
+    assert.equal(providerRequests.length, 1);
+    assert.deepEqual(providerRequests[0], {
+      provider,
+      body: { action: "status" }
+    });
+
+    await page.locator("#send-submit").click();
+    await page.waitForFunction(() => document.querySelector("#batch-status")?.textContent.includes("Envoyée via"));
+    assert.equal(providerRequests.length, 2);
+    assert.equal(providerRequests[1].provider, provider);
+    assert.equal(providerRequests[1].body.action, "send");
+    assert.equal(providerRequests[1].body.recipient, "rh@example.invalid");
+    assert.equal(providerRequests[1].body.subject, "Candidature fictive de test");
+    assert.equal(providerRequests[1].body.message, "Message simulé. Aucun e-mail ne sera envoyé.");
+    assert.deepEqual(externalSupabaseRequests, [], "aucune requête ne doit atteindre le vrai projet Supabase");
+    await page.close();
+  });
+}
+
 test("galerie de modèles: navigation au clavier et pagination des aperçus", async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.goto(baseUrl + "/app/cv-modeles.html");
