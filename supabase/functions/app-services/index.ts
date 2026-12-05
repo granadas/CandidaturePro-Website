@@ -692,13 +692,19 @@ async function companySearch(p: any, key: string, webKey: string, userId: string
   // function has fetched and validated provider results. Browsers cannot
   // submit arbitrary companies into the global cache.
   if (searchResults.companies.length) {
-    await callCreditRpc("remember_geocoded_company_search", {
-      p_sector: sector,
-      p_city: city,
-      p_radius: String(radiusKm),
-      p_companies: searchResults.companies,
-      p_center: searchResults.center
-    });
+    try {
+      await callCreditRpc("remember_geocoded_company_search", {
+        p_sector: sector,
+        p_city: city,
+        p_radius: String(radiusKm),
+        p_companies: searchResults.companies,
+        p_center: searchResults.center
+      });
+    } catch (error) {
+      // Cache writes are best-effort: a cache RPC failure must not discard
+      // provider results or make the user's company search fail.
+      console.error("Company search completed but cache write failed", error);
+    }
   }
 
   return searchResults;
