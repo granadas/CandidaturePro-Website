@@ -11,7 +11,8 @@ function makeHandler({ userId = "fake-user-123" } = {}) {
   const executable = source
     .replace(/^import .*;\s*/m, "")
     .replace("(message: string, status: number)", "(message, status)")
-    .replace("(request: Request)", "(request)");
+    .replace("(request: Request)", "(request)")
+    .replace("let body: { confirmation?: unknown } = {};", "let body = {};");
   const context = {
     Deno: {
       serve: (fn) => { handler = fn; },
