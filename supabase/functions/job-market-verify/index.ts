@@ -9,12 +9,13 @@ Deno.serve(async (req: Request) => {
   const auth = req.headers.get("authorization") || "";
   const supplied = req.headers.get("x-job-market-secret") || "";
   const cronSecret = Deno.env.get("JOB_MARKET_CRON_SECRET") || "";
+  const cronSecretNext = Deno.env.get("JOB_MARKET_CRON_SECRET_NEXT") || "";
   if (!base || !key || !pub || (!auth.startsWith("Bearer ") && !supplied)) {
     return reply({ error: "auth" }, 401);
   }
 
   const headers = { apikey: key, authorization: "Bearer " + key, "content-type": "application/json" };
-  const isCron = Boolean(cronSecret) && supplied === cronSecret;
+  const isCron = [cronSecret, cronSecretNext].some(secret => Boolean(secret) && supplied === secret);
   if (!isCron) {
     const userResponse = await fetch(base + "/auth/v1/user", {
       headers: { apikey: pub, authorization: auth },

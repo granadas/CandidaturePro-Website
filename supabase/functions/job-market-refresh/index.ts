@@ -69,6 +69,7 @@ Deno.serve(async (req: Request) => {
   const publicKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
   const serperKey = Deno.env.get("WEB_SEARCH_KEY") ?? "";
   const cronSecret = Deno.env.get("JOB_MARKET_CRON_SECRET") ?? "";
+  const cronSecretNext = Deno.env.get("JOB_MARKET_CRON_SECRET_NEXT") ?? "";
   const suppliedSecret = req.headers.get("x-job-market-secret") ?? "";
   const authorization = req.headers.get("Authorization") ?? "";
   let requestedCity = "Genève";
@@ -105,7 +106,8 @@ Deno.serve(async (req: Request) => {
   }
 
   let caller = "cron";
-  if (!cronSecret || suppliedSecret !== cronSecret) {
+  const isCron = [cronSecret, cronSecretNext].some(secret => secret && suppliedSecret === secret);
+  if (!isCron) {
     caller = "admin";
     if (!authorization.startsWith("Bearer "))
       return json({ message: "Connexion administrateur requise." }, 401);
