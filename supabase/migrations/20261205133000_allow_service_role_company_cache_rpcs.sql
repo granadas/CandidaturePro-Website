@@ -18,7 +18,7 @@ declare
     v_external_email text;
     v_safe_email text;
 begin
-    if auth.uid() is null and auth.role() <> 'service_role' then
+    if auth.uid() is null and coalesce(auth.role(), '') <> 'service_role' then
         raise exception 'Authentification requise';
     end if;
 
@@ -215,7 +215,7 @@ AS $function$
 declare v_count integer; v_lat float8; v_lon float8; v_item jsonb; v_key text;
   v_company_key text; v_identity text; v_item_lat float8; v_item_lon float8;
 begin
-  if auth.uid() is null and auth.role() <> 'service_role' then raise exception 'Authentification requise'; end if;
+  if auth.uid() is null and coalesce(auth.role(), '') <> 'service_role' then raise exception 'Authentification requise'; end if;
   -- Preserve the existing validation, blocklist and canonical-contact writer.
   v_count := public.remember_company_search(p_sector,p_city,p_radius,p_companies);
   if jsonb_typeof(p_center) <> 'object'
