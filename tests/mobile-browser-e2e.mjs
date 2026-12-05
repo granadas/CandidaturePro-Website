@@ -57,10 +57,11 @@ after(async () => {
   if (server) await new Promise(resolveClose => server.close(resolveClose));
 });
 
-async function openFixture(plan, viewport = { width: 390, height: 844 }) {
+async function openFixture(plan, viewport = { width: 390, height: 844 }, options = {}) {
   const page = await browser.newPage({ viewport });
   const writes = [];
   const externalSupabaseRequests = [];
+  const providerRequests = [];
 
   page.on("request", request => {
     if (new URL(request.url()).hostname.endsWith(".supabase.co")) {
@@ -100,9 +101,29 @@ async function openFixture(plan, viewport = { width: 390, height: 844 }) {
         : { premium: false, used: 3, limit: 3 };
     } else if (endpoint.endsWith("/rest/v1/rpc/get_my_web_tracking_counts")) {
       payload = { replies: 2, followups: 1, interviews: 1 };
+    } else if (endpoint.endsWith("/rest/v1/user_applications") && method === "GET" && options.includeApplication) {
+      payload = [{
+        id: "fake-application-0001",
+        user_id: "00000000-0000-4000-8000-000000000001",
+        company_name: "Employeur fictif",
+        company_city: "Genève",
+        company_email: "rh@example.invalid",
+        job_title: "Assistante administrative",
+        status: "ready",
+        sent_at: null,
+        updated_at: "2026-01-01T12:00:00.000Z"
+      }];
+    } else if (endpoint.endsWith("/rest/v1/rpc/is_company_email_blocked")) {
+      payload = false;
     } else if (endpoint.endsWith("/rest/v1/user_applications") && method === "POST") {
       writes.push(request.postDataJSON());
       payload = [];
+    } else if (endpoint === "/functions/v1/gmail-web" || endpoint === "/functions/v1/outlook-web") {
+      const body = request.postDataJSON();
+      providerRequests.push({ provider: endpoint.endsWith("gmail-web") ? "gmail" : "outlook", body });
+      payload = body.action === "status"
+        ? { configured: true, connected: true }
+        : { sent: true, message_id: "fake-provider-message-id" };
     } else if (endpoint === "/functions/v1/stripe-live-billing" ||
                endpoint === "/functions/v1/stripe-sandbox-billing") {
       payload = { available: false, mode: "unavailable" };
@@ -135,7 +156,7 @@ async function openFixture(plan, viewport = { width: 390, height: 844 }) {
   await page.waitForFunction(expectedPlan =>
     document.querySelector("#current-plan")?.textContent ===
       (expectedPlan === "premium" ? "Premium" : "Free"), plan);
-  return { page, writes, externalSupabaseRequests };
+  return { page, writes, externalSupabaseRequests, providerRequests };
 }
 
 async function assertNoHorizontalOverflow(page, label) {
@@ -236,7 +257,7 @@ test("parcours Free simulé: quota, notifications, clavier, formulaire et brouil
   await menu.click();
   await page.locator('.sidebar .nav-item[data-view="companies"]').click();
   await page.waitForFunction(() => document.querySelector("#companies-view")?.classList.contains("active"));
-  assert.match(await page.locator(".search-foot").textContent(), /Gratuit : 3 recherches Internet par mois/);
+  assert.match(await page.locator(".search-foot").textContent(), /Gratuit : 3 recherches d’entreprises et Internet par mois au total/);
   await page.locator("#company-search-submit").click();
   const completeSearch = page.locator("#company-search-message").getByRole("button", { name: /Compléter par Internet/ });
   await completeSearch.waitFor();
@@ -298,6 +319,42 @@ test("parcours Premium simulé: modèles, jauge du CV et accès Premium", async 
   assert.deepEqual(externalSupabaseRequests, [], "les appels Premium doivent rester sur les API simulées");
   await page.close();
 });
+
+
+for (const provider of ["gmail", "outlook"]) {
+  test("simulation d’envoi " + provider + " avec faux endpoints uniquement", async () => {
+    const { page, providerRequests, externalSupabaseRequests } = await openFixture("premium", undefined, {
+      includeApplication: true
+    });
+    await page.route("https://gmail.googleapis.com/**", route => route.abort());
+    await page.route("https://graph.microsoft.com/**", route => route.abort());
+
+    const menu = page.locator("#menu-toggle");
+    if (await menu.isVisible()) await menu.click();
+    await page.locator('.sidebar .nav-item[data-view="applications"]').click();
+    await page.waitForFunction(() => document.querySelector("#applications-view")?.classList.contains("active"));
+    await page.locator('[data-action="send"]').click();
+    await page.locator("#send-provider").selectOption(provider);
+    await page.locator("#send-subject").fill("Candidature fictive de test");
+    await page.locator("#send-message").fill("Message simulé. Aucun e-mail ne sera envoyé.");
+    await page.locator("#send-submit").click();
+    await page.locator("#send-review").waitFor({ state: "visible" });
+    assert.ok(providerRequests.some(request => request.provider === provider && request.body.action === "status"));
+    assert.equal(providerRequests.some(request => request.body.action === "send"), false,
+      "aucun envoi simulé avant confirmation");
+
+    await page.locator("#send-submit").click();
+    await page.waitForFunction(providerName => document.querySelector("#applications-message")?.textContent.includes("Candidature envoyée via " + providerName + "."), provider === "gmail" ? "Gmail" : "Outlook");
+    const sends = providerRequests.filter(request => request.body.action === "send");
+    assert.equal(sends.length, 1);
+    assert.equal(sends[0].provider, provider);
+    assert.equal(sends[0].body.recipient, "rh@example.invalid");
+    assert.equal(sends[0].body.subject, "Candidature fictive de test");
+    assert.equal(sends[0].body.message, "Message simulé. Aucun e-mail ne sera envoyé.");
+    assert.deepEqual(externalSupabaseRequests, [], "aucune requête ne doit atteindre le vrai projet Supabase");
+    await page.close();
+  });
+}
 
 test("galerie de modèles: navigation au clavier et pagination des aperçus", async () => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });

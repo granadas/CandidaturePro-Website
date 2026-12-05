@@ -70,3 +70,8 @@ test("the sitemap lastmod dates match the recently updated public pages", () => 
   assert.match(sitemap, /<loc>https:\/\/candidaturepro\.ch\/<\/loc><lastmod>2026-11-29<\/lastmod>/);
   assert.match(sitemap, /<loc>https:\/\/candidaturepro\.ch\/privacy<\/loc><lastmod>2026-11-29<\/lastmod>/);
 });
+
+test("public Free quota describes the shared company and internet search limit", () => {
+  assert.match(home, /Recherches d’entreprises et Internet \/ mois/);
+  assert.match(home, /3 recherches par mois au total, entre les recherches d’entreprises et les recherches Internet/);
+});

@@ -1,28 +1,31 @@
 # Rotation du secret cron et contrôle pg_net
 
-## Constat vérifié le 30 novembre 2026
+## Constat vérifié le 5 décembre 2026
 
-- Les deux tâches actives sont `weekly-job-market-refresh` (job 1, lundi à 05:00) et `job-market-verify-every-30min` (job 2, toutes les 30 minutes). Elles s’exécutent sous le rôle `postgres` et appellent respectivement `job-market-refresh` et `job-market-verify`.
-- Les deux fonctions lisent le secret Edge Function `JOB_MARKET_CRON_SECRET` depuis l’en-tête `x-job-market-secret`.
-- `pg_net` est en version 0.20.4. Ses fonctions, tables et séquence appartiennent à `supabase_admin`; la session SQL du projet est `postgres`, sans privilège superutilisateur et sans appartenance à `supabase_admin`.
-- Les droits PUBLIC restent présents sur le schéma et les objets de `net`. Les révocations précédentes n’ont pas modifié ces ACL. Supabase indique que les révocations de privilèges sur les objets `pg_net` ne prennent pas effet et que ces tables ne peuvent pas recevoir de politiques RLS propres au projet.
+- Les jobs actifs sont `weekly-job-market-refresh` (ID 1, lundi à 05:00) et `job-market-verify-every-30min` (ID 2, toutes les 30 minutes). Ils appellent `job-market-refresh` et `job-market-verify`.
+- Les deux Edge Functions lisent `JOB_MARKET_CRON_SECRET` et vérifient l’en-tête `x-job-market-secret`.
+- Le connecteur Supabase actuel ne permet ni d’écrire les secrets Edge/Vault, ni de modifier les commandes cron de façon contrôlée. La rotation n’a donc pas été exécutée.
+- La valeur compromise n’est pas incluse ici. Les deux commandes cron de production contiennent encore un secret en clair dans leur en-tête. Ne pas lire, copier, afficher ou journaliser cette valeur.
+- `pg_net` appartient à `supabase_admin`; le rôle projet `postgres` ne peut pas modifier ses ACL. Les révocations antérieures n’ont pas durci ses objets. Ne pas refaire ces révocations.
 
-## Remplacement du secret compromis
+## Procédure de rotation à faire dans le Dashboard Supabase
 
-Le secret n’est volontairement pas inclus dans ce fichier, dans une commande SQL ni dans un commentaire Git.
+À effectuer avec un rôle Owner/Admin du projet. Les actions SQL sont limitées à `cron.alter_job` et `vault.create_secret`; aucune migration de schéma n’est requise.
 
-1. Générer un nouveau secret aléatoire d’au moins 32 octets dans un gestionnaire de mots de passe ou localement avec `openssl rand -base64 32`.
-2. Dans Supabase Dashboard → Edge Functions → Secrets, remplacer `JOB_MARKET_CRON_SECRET` par cette nouvelle valeur.
-3. Dans Database → Vault, enregistrer **la même valeur** avec le nom `candidaturepro_job_market_cron_secret_v2`. Utiliser l’interface Vault afin que la valeur n’apparaisse pas dans l’historique SQL.
-4. Mettre à jour les deux commandes cron avec le SQL ci-dessous. La commande contient uniquement le nom de l’entrée Vault; elle ne contient pas le secret en clair.
-5. Vérifier les noms, horaires, état actif et l’usage de Vault dans `cron.job` sans sélectionner ni afficher la colonne `command`. Vérifier ensuite les exécutions et les journaux Edge sans afficher les en-têtes HTTP ni les lignes de `net.http_request_queue`.
-6. Supprimer l’ancienne valeur si elle existe dans Vault ou dans tout autre gestionnaire. Ne pas réutiliser l’ancien secret.
+1. Générer un nouveau secret aléatoire d’au moins 32 octets dans un gestionnaire de mots de passe ou localement avec `openssl rand -base64 32`. Ne pas le mettre dans Git, une commande shell persistante, un ticket ou une conversation.
+2. Dans **Database → Cron Jobs**, désactiver les jobs ID 1 et 2. Vérifier uniquement leur nom, horaire et état inactif; ne pas afficher la colonne `command`. Cela évite toute exécution avec l’ancien secret pendant la bascule.
+3. Dans **Edge Functions → Secrets**, définir `JOB_MARKET_CRON_SECRET` à la nouvelle valeur.
+4. Dans **Database → Vault**, créer le secret `candidaturepro_job_market_cron_secret_v2` avec la même valeur. Utiliser l’interface Vault; ne jamais saisir la valeur littérale dans du SQL.
+5. Avec le SQL ci-dessous, remplacer les deux commandes des jobs. Elles utilisent le nom Vault, jamais la valeur en clair. Garder les jobs inactifs pendant cette étape.
+6. Vérifier sans exposer `cron.job.command` que les deux jobs gardent leurs IDs et horaires et que leurs commandes font référence à Vault. Ne pas afficher `vault.decrypted_secrets`, `net.http_request_queue.headers` ou les en-têtes dans les journaux.
+7. Réactiver les deux jobs. Ne pas lancer de job manuellement. Attendre une exécution planifiée normale et vérifier le statut de réponse sans afficher les en-têtes. Si le plafond des appels payants est atteint ou si les journaux montrent une erreur, laisser le job de refresh désactivé jusqu’au diagnostic.
+8. Après validation, supprimer l’ancienne valeur si elle existe dans Vault ou dans tout autre stockage contrôlé. Ne jamais réutiliser l’ancien secret.
 
-Le remplacement de la valeur Edge avant la modification des tâches peut faire échouer temporairement leur authentification; elles n’enverront alors aucune recherche. Le plafond global actuel bloque aussi les nouveaux appels payants jusqu’à la remise à zéro mensuelle.
+Pendant le bref arrêt, un rafraîchissement planifié peut être manqué; aucune exécution manuelle ne doit être utilisée pour le rattraper. L’activation des secrets Edge prend effet immédiatement, donc les jobs doivent rester inactifs jusqu’à ce que leurs commandes aient été changées.
 
-### SQL préparé pour remplacer les commandes cron
+### SQL à exécuter dans le SQL Editor après création de l’entrée Vault
 
-À exécuter après avoir créé l’entrée Vault et mis à jour le secret Edge. Les deux tâches conservent leurs identifiants, horaires, base et utilisateur.
+Ces commandes conservent les IDs, horaires, base et utilisateur des deux jobs. Les appeler alors que les jobs sont inactifs.
 
 ```sql
 select cron.alter_job(
@@ -58,14 +61,18 @@ select cron.alter_job(
     );
   $job$
 );
+
+-- Réactiver seulement après les vérifications sans divulguer les commandes.
+select cron.alter_job(job_id := 1, active := true);
+select cron.alter_job(job_id := 2, active := true);
 ```
 
-Le secret déchiffré est placé dans la file pg_net comme en-tête de requête pendant l’envoi. Vault protège la valeur stockée au repos, mais ne chiffre pas la copie temporaire dans la file.
+Le secret déchiffré est placé temporairement dans la file pg_net comme en-tête HTTP. Vault protège la valeur stockée au repos, mais ne chiffre pas cette copie temporaire. Si ce risque temporaire est inacceptable, demander à Supabase Support une procédure prise en charge côté plateforme avant la rotation.
 
-## pg_net : dépendances et limite d’application
+## Synchronisation du code et contrôle pg_net
 
-Les appels planifiés ont besoin de `net.http_post` sous `postgres`; les droits du schéma, de la fonction et de la séquence de file doivent donc rester compatibles avec les deux jobs. Toutefois, l’instance ne permet pas à `postgres` de modifier les ACL appartenant à `supabase_admin`. Les opérations `REVOKE` exécutées par les migrations précédentes n’ont pas réduit les droits PUBLIC.
+La fonction `job-market-verify` active en production était absente du dépôt GitHub. Son code déployé est désormais ajouté sous `supabase/functions/job-market-verify/index.ts` avec un test de contrat. Cette synchronisation de source ne redéploie pas la fonction et ne change pas la production.
 
-Ne pas appliquer une nouvelle migration `REVOKE` identique : elle ne corrigerait pas la situation. Le durcissement des ACL de `pg_net` requiert une solution prise en charge par Supabase ou une action de l’équipe plateforme. La rotation du secret et son retrait des commandes cron restent les mesures disponibles au niveau du projet.
+Les appels planifiés ont besoin de `net.http_post` sous `postgres`; ne pas modifier les ACL gérées par `supabase_admin`. Le durcissement de `pg_net` demande une solution prise en charge par Supabase ou une action de l’équipe plateforme.
 
 Pour toute vérification future, ne pas sélectionner `cron.job.command`, `net.http_request_queue.headers` ou la vue déchiffrée Vault dans les résultats destinés aux journaux.
