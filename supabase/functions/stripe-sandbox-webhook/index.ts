@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { invoiceContainsPrice, subscriptionIdFromInvoice, subscriptionPeriodEnd } from "../_shared/stripe-webhook-utils.mjs";
+import { invoiceContainsPrice, subscriptionIdFromInvoice, subscriptionPeriodEnd } from "./stripe-webhook-utils.mjs";
 
 const encoder = new TextEncoder();
 const encoderHex = (bytes: Uint8Array) => [...bytes].map(value => value.toString(16).padStart(2, "0")).join("");
