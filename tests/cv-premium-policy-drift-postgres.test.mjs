@@ -81,12 +81,16 @@ test("new CV policy migration reconciles the production-like Premium template dr
     GRANT SELECT ON public.profiles TO authenticated;
   `]);
 
-  const oldPolicy = scalar(`SELECT pg_get_expr(polwithcheck, polrelid)
+  const oldPolicyMatchesProduction = scalar(`SELECT (
+      pg_get_expr(polwithcheck, polrelid) LIKE '%modern%'
+      AND pg_get_expr(polwithcheck, polrelid) LIKE '%compact%'
+      AND pg_get_expr(polwithcheck, polrelid) NOT LIKE '%elegance%'
+      AND pg_get_expr(polwithcheck, polrelid) NOT LIKE '%prestige%'
+      AND pg_get_expr(polwithcheck, polrelid) NOT LIKE '%signature%'
+    )::text
     FROM pg_policy WHERE polrelid='public.web_cv_variants'::regclass
       AND polname='CV template requires active Premium on insert'`);
-  assert.match(oldPolicy, /modern/);
-  assert.match(oldPolicy, /compact/);
-  assert.doesNotMatch(oldPolicy, /elegance|prestige|signature/);
+  assert.equal(oldPolicyMatchesProduction, "true", "the fixture must begin in the observed production state");
 
   psql(["-f", new URL("../supabase/migrations/20261206232000_reconcile_premium_cv_template_policy.sql", import.meta.url).pathname]);
 
