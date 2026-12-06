@@ -75,12 +75,6 @@ Deno.serve(async (req: Request) => {
     return new Response("Invalid subscription payload", { status: 400 });
   }
 
-  const profileResponse = await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=id`, {
-    headers: { apikey: service, Authorization: `Bearer ${service}`, Accept: "application/json" }
-  });
-  if (!profileResponse.ok) return new Response("Profile lookup failed", { status: 503 });
-  if ((await profileResponse.json()).length === 0) return new Response("Unknown account", { status: 200 });
-
   const response = await fetch(`${url}/rest/v1/rpc/apply_stripe_sandbox_subscription_event`, {
     method: "POST",
     headers: { apikey: service, Authorization: `Bearer ${service}`, "Content-Type": "application/json" },
