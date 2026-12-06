@@ -52,19 +52,19 @@ test("Stripe subscription RPC handles activation, renewal, failures, cancellatio
   assert.equal(scalar(`SELECT plan FROM public.profiles WHERE id='${userId}'`), "premium");
   assert.equal(scalar(sandbox("evt_activation", "customer.subscription.created", "active", "now()+interval '30 days'")), "duplicate");
 
-  assert.equal(scalar(sandbox("evt_failure_grace", "customer.subscription.updated", "past_due", "now()+interval '2 days'")), "processed");
+  assert.equal(scalar(sandbox("evt_failuregrace", "customer.subscription.updated", "past_due", "now()+interval '2 days'")), "processed");
   assert.equal(scalar(`SELECT plan FROM public.profiles WHERE id='${userId}'`), "premium", "grace-period access remains bounded by the stored period");
-  assert.equal(scalar(sandbox("evt_failure_expired", "customer.subscription.updated", "past_due", "now()-interval '1 second'")), "processed");
+  assert.equal(scalar(sandbox("evt_failureexpired", "customer.subscription.updated", "past_due", "now()-interval '1 second'")), "processed");
   assert.equal(scalar(`SELECT plan FROM public.profiles WHERE id='${userId}'`), "free", "expired payment failures remove Premium");
 
-  assert.equal(scalar(sandbox("evt_payment_recovered", "customer.subscription.updated", "active", "now()+interval '30 days'")), "processed");
+  assert.equal(scalar(sandbox("evt_paymentrecovered", "customer.subscription.updated", "active", "now()+interval '30 days'")), "processed");
   assert.equal(scalar(`SELECT plan FROM public.profiles WHERE id='${userId}'`), "premium", "paid renewal restores Premium");
-  assert.equal(scalar(sandbox("evt_cancel_scheduled", "customer.subscription.updated", "active", "now()+interval '30 days'", true)), "processed");
+  assert.equal(scalar(sandbox("evt_cancelscheduled", "customer.subscription.updated", "active", "now()+interval '30 days'", true)), "processed");
   assert.equal(scalar(`SELECT cancel_at_period_end FROM public.stripe_sandbox_subscriptions WHERE subscription_id='${sandboxSub}'`), "t");
   assert.equal(scalar(sandbox("evt_canceled", "customer.subscription.deleted", "canceled", "now()-interval '1 second'", false)), "processed");
   assert.equal(scalar(`SELECT plan FROM public.profiles WHERE id='${userId}'`), "free", "canceled subscription removes Premium after the period");
 
-  assert.equal(scalar(live("evt_live_activation", "active", "now()+interval '30 days'")), "processed");
+  assert.equal(scalar(live("evt_liveactivation", "active", "now()+interval '30 days'")), "processed");
   assert.equal(scalar(`SELECT plan FROM public.profiles WHERE id='${userId}'`), "premium", "live Premium remains independent of sandbox cancellation");
   assert.equal(scalar(`SELECT bool_and(relrowsecurity) FROM pg_class WHERE oid IN ('public.stripe_live_events'::regclass,'public.stripe_live_subscriptions'::regclass)`), "t");
   assert.equal(scalar(`SELECT has_function_privilege('service_role','public.apply_stripe_live_subscription_event(text,text,timestamptz,text,uuid,text,text,text,timestamptz,boolean)','EXECUTE') AND NOT has_function_privilege('authenticated','public.apply_stripe_live_subscription_event(text,text,timestamptz,text,uuid,text,text,text,timestamptz,boolean)','EXECUTE')`), "t");
