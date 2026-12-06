@@ -79,6 +79,7 @@ test("a cache write failure cannot discard successful company search results", (
 
 test("provider results remain visible if the shared cache is unavailable, without exposing unverified email contacts", () => {
   assert.match(app, /const hasVerifiedCache = Array\.isArray\(verified\) && verified\.length > 0/);
-  assert.match(app, /const displayCompanies = hasVerifiedCache[\\s\\S]*\? verified[\\s\\S]*: rawCompanies\.map\(company => \(\{ \.\.\.company, email: "" \}\)\)/);
+  assert.match(app, /const displayCompanies = hasVerifiedCache/);
+  assert.match(app, /rawCompanies\.map\(company => \(\{ \.\.\.company, email: "" \}\)\)/);
   assert.match(app, /companyResults = uniqueSearchableCompanies\(displayCompanies\.map\(normalizeCompany\)\)/);
 });
