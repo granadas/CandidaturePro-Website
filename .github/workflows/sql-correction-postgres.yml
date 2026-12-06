@@ -41,3 +41,4 @@ jobs:
         run: |
           node --test tests/sql-corrections-postgres.test.mjs
           node --test tests/active-session-postgres.test.mjs
+          node --test tests/stripe-billing-postgres.test.mjs
