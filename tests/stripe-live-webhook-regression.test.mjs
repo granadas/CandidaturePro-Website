@@ -33,6 +33,9 @@ test("live subscription storage stays isolated, private, and service-role-only",
 
 test("live checkout stays gated until explicitly enabled and Stripe is ready", () => {
   has(billing, /STRIPE_LIVE_BILLING_ENABLED[\s\S]*?===\s*"true"/, "explicit live-payment switch");
+  has(billing, /STRIPE_LIVE_WEBHOOK_READY[\s\S]*?===\s*"true"/, "webhook readiness switch");
+  has(billing, /Boolean\(Deno\.env\.get\("STRIPE_LIVE_WEBHOOK_SECRET"\)\)/, "configured webhook signing secret");
+  has(billing, /liveKeyReady && webhookReady/, "checkout requires verified webhook configuration");
   has(billing, /key\.startsWith\("sk_live_"\)/, "live-only secret key");
   has(billing, /account\.charges_enabled !== true/, "Stripe charge activation");
   has(billing, /account\.details_submitted !== true/, "Stripe onboarding completion");

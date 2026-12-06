@@ -91,11 +91,13 @@ Deno.serve(async (req: Request) => {
     (!item.current_period_end || Date.parse(item.current_period_end) > now)) || subscriptions[0] || null;
 
   const key = Deno.env.get("STRIPE_LIVE_SECRET_KEY") || "";
-  const portalReady = key.startsWith("sk_live_");
-  const liveReady = Deno.env.get("STRIPE_LIVE_BILLING_ENABLED") === "true" && key.startsWith("sk_live_") &&
+  const liveKeyReady = key.startsWith("sk_live_") || key.startsWith("rk_live_");
+  const portalReady = liveKeyReady;
+  const webhookReady = Deno.env.get("STRIPE_LIVE_WEBHOOK_READY") === "true" && Boolean(Deno.env.get("STRIPE_LIVE_WEBHOOK_SECRET"));
+  const liveReady = Deno.env.get("STRIPE_LIVE_BILLING_ENABLED") === "true" && liveKeyReady && webhookReady &&
     PRICE_ID.startsWith("price_") && await getAccountReadiness(key);
   if (body.action === "status") return reply(200, {
-    mode: "live", available: liveReady, portal_available: portalReady && Boolean(subscription?.customer_id),
+    mode: "live", available: liveReady, webhook_ready: webhookReady, portal_available: portalReady && Boolean(subscription?.customer_id),
     subscription, plan: profiles[0].plan || "free"
   }, origin);
   if (body.action === "checkout" && !liveReady) return reply(503, { error: "Le paiement en ligne sera disponible après la validation du compte Stripe et l’activation des versements." }, origin);
