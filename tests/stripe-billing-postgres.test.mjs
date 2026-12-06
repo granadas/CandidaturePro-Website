@@ -52,7 +52,7 @@ test("Stripe subscription RPC handles activation, renewal, failures, cancellatio
   const live = (eventId, status, end) =>
     `SELECT public.apply_stripe_live_subscription_event('${eventId}','customer.subscription.created',now(),'${liveSub}','${userId}','${customer}','${price}','${status}',${end},false);`;
 
-  assert.equal(scalar(sandbox("evt_fake_activation", "customer.subscription.created", "active", "now()+interval '30 days'", false, fakeSandboxUserId, fakeSandboxSub)), "processed");
+  assert.equal(scalar(sandbox("evt_fakeactivation", "customer.subscription.created", "active", "now()+interval '30 days'", false, fakeSandboxUserId, fakeSandboxSub)), "processed");
   assert.equal(scalar(`SELECT count(*) FROM public.stripe_sandbox_subscriptions WHERE subscription_id='${fakeSandboxSub}' AND user_id='${fakeSandboxUserId}' AND status='active'`), "1",
     "a fictitious account can be stored in sandbox tables without an auth/profile row");
 
@@ -81,7 +81,7 @@ test("Stripe subscription RPC handles activation, renewal, failures, cancellatio
 
   assert.equal(scalar(live("evt_liveactivation", "active", "now()+interval '30 days'")), "processed");
   assert.equal(scalar(`SELECT plan FROM public.profiles WHERE id='${userId}'`), "premium", "live Premium is derived from live subscriptions");
-  assert.equal(scalar(sandbox("evt_late_sandbox", "customer.subscription.updated", "unpaid", "now()+interval '30 days'")), "processed");
+  assert.equal(scalar(sandbox("evt_latesandbox", "customer.subscription.updated", "unpaid", "now()+interval '30 days'")), "processed");
   assert.equal(scalar(`SELECT plan FROM public.profiles WHERE id='${userId}'`), "premium",
     "later sandbox failures cannot revoke or otherwise change a live entitlement");
   assert.equal(scalar(`SELECT bool_and(relrowsecurity) FROM pg_class WHERE oid IN ('public.stripe_live_events'::regclass,'public.stripe_live_subscriptions'::regclass)`), "t");
