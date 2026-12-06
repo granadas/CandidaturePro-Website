@@ -57,6 +57,7 @@ test("sandbox state cannot change production profiles or influence live entitlem
   assert.doesNotMatch(sandboxRpc, /public\.profiles/i, "sandbox webhook must not write production entitlements");
   assert.doesNotMatch(liveRpc, /stripe_sandbox_subscriptions/i, "live entitlement calculation must ignore sandbox rows");
   assert.doesNotMatch(webhook, /rest\/v1\/profiles|Unknown account/i, "fictitious sandbox users need no real profile");
+  has(webhook, /from "\.\/stripe-webhook-utils\.mjs"/, "deployable same-folder webhook helpers");
   has(billing, /sandbox_plan: active \? "premium" : "free"/, "sandbox status derives only from sandbox subscription state");
   assert.doesNotMatch(billing, /plan: profile\.plan/, "sandbox status never reports production profile entitlement as test state");
 });

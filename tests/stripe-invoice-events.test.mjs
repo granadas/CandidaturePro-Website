@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { invoiceContainsPrice, subscriptionIdFromInvoice, subscriptionPeriodEnd } from "../supabase/functions/_shared/stripe-webhook-utils.mjs";
+
+test("sandbox and live webhook parsers stay byte-for-byte aligned", () => {
+  const live = readFileSync(new URL("../supabase/functions/_shared/stripe-webhook-utils.mjs", import.meta.url), "utf8");
+  const sandbox = readFileSync(new URL("../supabase/functions/stripe-sandbox-webhook/stripe-webhook-utils.mjs", import.meta.url), "utf8");
+  assert.equal(sandbox, live);
+});
 
 const priceId = "price_premium";
 
