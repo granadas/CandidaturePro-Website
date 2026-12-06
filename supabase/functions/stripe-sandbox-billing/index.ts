@@ -40,7 +40,7 @@ Deno.serve(async (req: Request) => {
   const anon = Deno.env.get("SUPABASE_ANON_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const stripeKey = Deno.env.get("STRIPE_SANDBOX_SECRET_KEY");
-  if (!url || !anon || !service || !stripeKey?.startsWith("sk_test_") || !PRICE_ID.startsWith("price_")) {
+  if (!url || !anon || !service || !(stripeKey?.startsWith("sk_test_") || stripeKey?.startsWith("rk_test_")) || !PRICE_ID.startsWith("price_")) {
     return reply(503, { error: "Le paiement sandbox n’est pas configuré." }, origin);
   }
 
