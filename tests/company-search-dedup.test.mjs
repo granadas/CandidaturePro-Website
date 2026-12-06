@@ -63,5 +63,5 @@ test("street-only results and non-automotive fuel stations are excluded", () => 
 test("search results still pass through deduplication for cache and live provider results", () => {
   assert.match(js, /companyResults = usableCachedCompanies/);
   assert.match(js, /const usableCachedCompanies = uniqueSearchableCompanies\(cachedCompanies\)/);
-  assert.match(js, /companyResults = uniqueSearchableCompanies\(\(Array\.isArray\(verified\)/);
+  assert.match(js, /companyResults = uniqueSearchableCompanies\(displayCompanies\.map\(normalizeCompany\)\)/);
 });

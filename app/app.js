@@ -1116,7 +1116,11 @@
       p_city: city,
       p_radius: radius
     }) : [];
-    companyResults = uniqueSearchableCompanies((Array.isArray(verified) ? verified : []).map(normalizeCompany));
+    const hasVerifiedCache = Array.isArray(verified) && verified.length > 0;
+    const displayCompanies = hasVerifiedCache
+      ? verified
+      : rawCompanies.map(company => ({ ...company, email: "" }));
+    companyResults = uniqueSearchableCompanies(displayCompanies.map(normalizeCompany));
     renderCompanies();
     source.textContent = quota.premium ? "Recherche Internet • Premium" : "Recherche Internet • " + (quota.used ?? "—") + "/" + (quota.limit ?? 3);
     message.textContent = (companyResults.length
