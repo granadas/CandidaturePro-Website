@@ -53,7 +53,7 @@ Deno.serve(async (req: Request) => {
   try { body = await req.json(); } catch { return reply(400, { error: "Requête invalide." }, origin); }
   if (!["status", "checkout", "portal"].includes(body.action || "")) return reply(400, { error: "Action de paiement invalide." }, origin);
 
-  const profileResponse = await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=is_admin,plan,premium_until`, {
+  const profileResponse = await fetch(`${url}/rest/v1/profiles?id=eq.${encodeURIComponent(user.id)}&select=is_admin`, {
     headers: { apikey: service, Authorization: `Bearer ${service}`, Accept: "application/json" }
   });
   const profiles = profileResponse.ok ? await profileResponse.json() : [];
@@ -66,7 +66,11 @@ Deno.serve(async (req: Request) => {
   if (!subscriptionsResponse.ok) return reply(503, { error: "Impossible de vérifier l’abonnement." }, origin);
   const subscriptions = await subscriptionsResponse.json();
   const subscription = subscriptions[0] || null;
-  if (body.action === "status") return reply(200, { subscription, plan: profile.plan || "free" }, origin);
+  if (body.action === "status") {
+    const active = Boolean(subscription && ["active", "trialing", "past_due"].includes(subscription.status) &&
+      subscription.current_period_end && Date.parse(subscription.current_period_end) > Date.now());
+    return reply(200, { subscription, sandbox_plan: active ? "premium" : "free" }, origin);
+  }
   if (body.action === "checkout" && profile.is_admin !== true) return reply(403, { error: "Le paiement de validation est réservé à l’administrateur." }, origin);
 
   const now = Date.now();
