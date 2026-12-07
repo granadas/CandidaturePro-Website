@@ -11,13 +11,13 @@ Snapshot date: 7 December 2026. This is an engineering and contribution estimate
 5. **At the external ceiling, keep local search available.** The interface retains any local results and explains that external completion is paused. If the local database has no matches, state that clearly; do not imply that new external discovery succeeded.
 6. **Show freshness per result.** Show recent/needs-refresh labels from `is_fresh` and `refreshed_at`. If no timestamp is returned, say freshness is unknown. Newly fetched but not persisted provider results are labeled as just retrieved from an external source, not as durable cache entries.
 
-## Current implementation findings
+## Current implementation and production findings
 
-- The browser already queries the shared cache and reusable local results before making an external company search.
-- The existing reusable-search RPC exposes `refreshed_at` and `is_fresh`, but result cards do not currently display them.
-- The explicit “complete by Internet” action leaves local rows in place when the request fails, but its message is generic.
-- Cache writes are not durable while the service-role RPC correction is blocked. Do not substitute broader client grants or a process-local cache.
-- A local database search can run without external credits. “Unlimited searches” therefore means unlimited searches over locally available data; the current 100-credit project-wide limit still bounds external discovery/refresh, and cannot guarantee a fresh external lookup for every user.
+- The browser checks the shared company-search cache, geocoded local results, and reusable local results before calling an external provider.
+- PR #223 displays result freshness and explains that local results remain available when the external limit is reached. PR #224 adds the required Geoapify and OpenStreetMap attribution in the search interface. CI passed on both PRs.
+- A read-only production check on 7 December 2026 found 847 directory rows and 1,483 shared cache rows. The 73 logged search events in the preceding 90 days included 65 (89.0%) whose exact normalized sector/city cache key matched a result at an assumed 30 km radius. Only 10 of 15 distinct sector/city combinations matched. The event table does not record radius, and event logging is not a complete denominator for failed/unrecorded attempts; this is an observed cache-hit proxy, not a general service-level guarantee.
+- Durable server-side cache writes remain blocked pending an approved Supabase reconciliation procedure. Do not broaden client permissions or replace the shared cache with process-local memory.
+- The public app HTML checked on 7 December 2026 did not contain the PR #224 attribution or the PR #223 updated search wording. The changes are merged in GitHub but their public deployment is not confirmed.
 
 ## Credit semantics and supplier limits
 
