@@ -41,6 +41,12 @@ test("unknown cache age is disclosed and live results are labeled separately", (
   assert.match(companyFreshnessLabel({ freshnessSource: "live" }), /Source externe/);
 });
 
+test("company search displays required Geoapify and OpenStreetMap attribution", () => {
+  const html = readFileSync(new URL("../app/index.html", import.meta.url), "utf8");
+  assert.match(html, /href="https:\/\/www\.geoapify\.com\/"[^>]*>Powered by Geoapify<\/a>/);
+  assert.match(html, /href="https:\/\/www\.openstreetmap\.org\/copyright"[^>]*>© OpenStreetMap contributors<\/a>/);
+});
+
 test("a full external-credit budget retains local results and explains the fallback", () => {
   const limited = "Le plafond mensuel global de 100 crédits API est atteint.";
   assert.match(companySearchFallbackNotice(limited, 4), /résultats de la base restent affichés/);
