@@ -971,8 +971,32 @@
       website: company.website ?? "",
       address: company.address ?? "",
       phone: company.phone ?? "",
-      isFresh: Boolean(company.is_fresh)
+      refreshedAt: company.refreshed_at ?? company.refreshedAt ?? null,
+      isFresh: typeof company.is_fresh === "boolean" ? company.is_fresh :
+        typeof company.isFresh === "boolean" ? company.isFresh : null,
+      freshnessSource: company.freshness_source ?? company.freshnessSource ?? ""
     };
+  }
+
+  function companyFreshnessLabel(company) {
+    if (company.freshnessSource === "live") return "Source externe • obtenu à l’instant";
+    if (!company.refreshedAt) return "Fraîcheur inconnue";
+
+    const timestamp = Date.parse(company.refreshedAt);
+    if (!Number.isFinite(timestamp)) return "Fraîcheur inconnue";
+
+    const ageDays = Math.floor(Math.max(0, Date.now() - timestamp) / 86400000);
+    const fresh = typeof company.isFresh === "boolean" ? company.isFresh : ageDays < 14;
+    const age = ageDays === 0 ? "aujourd’hui" : "il y a " + ageDays + " j";
+    return (fresh ? "Donnée récente" : "À actualiser") + " • vérifiée " + age;
+  }
+
+  function companySearchFallbackNotice(errorMessage, resultCount) {
+    const message = String(errorMessage || "Service temporairement indisponible.");
+    if (!/plafond mensuel global de 100 crédits API atteint/i.test(message)) return message;
+    return resultCount > 0
+      ? "Plafond des recherches externes atteint. Les résultats de la base restent affichés; ils pourront être complétés au prochain renouvellement mensuel du budget."
+      : "Plafond des recherches externes atteint et aucun résultat local pour ces critères. Réessayez après le prochain renouvellement mensuel du budget.";
   }
 
   function isSearchableCompany(company) {
@@ -1037,7 +1061,8 @@
       return '<article class="company-card" data-company-index="' + index + '">' +
         '<div class="company-card-main"><strong>' + escapeHtml(company.name) + '</strong>' +
         '<span>' + escapeHtml(company.address || company.city) + '</span>' +
-        '<small>' + escapeHtml([company.sector, company.email, company.phone].filter(Boolean).join(" • ")) + '</small></div>' +
+        '<small>' + escapeHtml([company.sector, company.email, company.phone].filter(Boolean).join(" • ")) + '</small>' +
+        '<small class="company-freshness">' + escapeHtml(companyFreshnessLabel(company)) + '</small></div>' +
         '<div class="company-card-actions">' + website +
         (!company.email && company.name ? '<button type="button" class="secondary compact" data-action="verify-company">Faire vérifier le contact</button>' : "") +
         '<button class="primary compact" data-action="add-company">Ajouter aux candidatures</button></div></article>';
@@ -1094,7 +1119,9 @@
           if (companySearchRunning) return;
           companySearchRunning = completion.disabled = true;
           try { await searchCompanies({ complete: true }); }
-          catch (error) { message.textContent = error.message; }
+          catch (error) {
+            message.textContent = companySearchFallbackNotice(error?.message, companyResults.length);
+          }
           finally { companySearchRunning = completion.disabled = false; }
         });
         message.append(completion);
@@ -1117,9 +1144,12 @@
       p_radius: radius
     }) : [];
     const hasVerifiedCache = Array.isArray(verified) && verified.length > 0;
+    const fetchedAt = new Date().toISOString();
     const displayCompanies = hasVerifiedCache
       ? verified
-      : rawCompanies.map(company => ({ ...company, email: "" }));
+      : rawCompanies.map(company => ({
+        ...company, email: "", refreshed_at: fetchedAt, freshness_source: "live"
+      }));
     companyResults = uniqueSearchableCompanies(displayCompanies.map(normalizeCompany));
     renderCompanies();
     source.textContent = quota.premium ? "Recherche Internet • Premium" : "Recherche Internet • " + (quota.used ?? "—") + "/" + (quota.limit ?? 3);
