@@ -4211,4 +4211,1255 @@
         "&updated_at=eq." + encodeURIComponent(row.updated_at) + "&select=id", "PATCH", {
         status,
         sent_at: status === "sent" && !row.sent_at ? now : undefined,
-        la
+        last_activity_at: now,
+        ...(closedFollowUpStatuses.has(status) ? { next_follow_up_at: null } : {})
+      });
+      if (getSession()?.user?.id !== userId) return;
+      await loadApplications();
+      if (!saved.length && getSession()?.user?.id === userId) message.textContent = "Le dossier a changé. Vérifiez son statut avant de réessayer.";
+    } catch (error) {
+      if (getSession()?.user?.id === userId) {
+        select.value = row.status;
+        message.textContent = error.message;
+      }
+    } finally {
+      select.disabled = false;
+    }
+  });
+
+  const applicationEditDialog = document.querySelector("#application-edit-dialog");
+  const applicationEditForm = document.querySelector("#application-edit-form");
+  const applicationEditStatus = document.querySelector("#application-edit-status");
+  const applicationEditClose = document.querySelector("#application-edit-close");
+  const applicationEditSave = applicationEditForm.querySelector("[type=submit]");
+  const applicationProposeEmail = document.querySelector("#application-propose-email");
+  let applicationBeingEdited = null;
+  let proposedEmailRequest = null;
+
+  function toggleApplicationEditActions(disabled) {
+    applicationEditSave.disabled = applicationEditClose.disabled = applicationProposeEmail.disabled = disabled;
+  }
+
+  applicationProposeEmail.addEventListener("click", async () => {
+    const row = applicationBeingEdited;
+    const userId = getSession()?.user?.id;
+    const fields = applicationEditForm.elements;
+    if (!row || !userId || applicationProposeEmail.disabled) return;
+    const email = fields.email.value.trim();
+    const previousEmail = (row.company_email || "").trim();
+    if (!email || email.toLowerCase() === previousEmail.toLowerCase() || !fields.email.reportValidity()) {
+      applicationEditStatus.textContent = "Saisissez une adresse e-mail différente pour la proposer.";
+      return;
+    }
+    if (fields.company.value.trim() !== (row.company_name || "").trim() ||
+        fields.city.value.trim() !== (row.company_city || "").trim()) {
+      applicationEditStatus.textContent = "Enregistrez d’abord le nom et la ville corrigés, puis rouvrez le dossier.";
+      return;
+    }
+    if (proposedEmailRequest?.email !== email) {
+      proposedEmailRequest = { email, id: "manual-" + crypto.randomUUID() };
+    }
+    toggleApplicationEditActions(true);
+    applicationEditStatus.textContent = "Enregistrement de la proposition…";
+    try {
+      const result = await supabaseRpc("submit_company_email_change_request", {
+        p_company_name: row.company_name, p_city: row.company_city || "",
+        p_current_email: previousEmail, p_proposed_email: email,
+        p_reply_subject: "Proposition depuis une candidature",
+        p_reply_body: "Adresse proposée par le candidat pour vérification.",
+        p_source_message_id: proposedEmailRequest.id
+      });
+      if (getSession()?.user?.id !== userId || applicationBeingEdited !== row) return;
+      if (!result) throw new Error("La proposition n’a pas pu être confirmée.");
+      applicationEditStatus.textContent = "Proposition enregistrée. Enregistrez le dossier si vous souhaitez aussi utiliser cette adresse pour votre candidature.";
+    } catch (error) {
+      if (getSession()?.user?.id === userId && applicationBeingEdited === row) applicationEditStatus.textContent = error.message;
+    } finally {
+      toggleApplicationEditActions(false);
+    }
+  });
+
+  function openApplicationEditor(row) {
+    if (!row || !canEditApplication(row) || applicationEditDialog.open) return;
+    applicationBeingEdited = row;
+    proposedEmailRequest = null;
+    applicationEditForm.elements.company.value = row.company_name || "";
+    applicationEditForm.elements.job.value = row.job_title || "";
+    applicationEditForm.elements.city.value = row.company_city || "";
+    applicationEditForm.elements.email.value = row.company_email || "";
+    applicationEditStatus.textContent = "";
+    applicationEditDialog.showModal();
+  }
+
+  applicationEditClose.addEventListener("click", () => applicationEditDialog.close());
+  applicationEditDialog.addEventListener("cancel", event => {
+    if (applicationEditSave.disabled) event.preventDefault();
+  });
+  applicationEditDialog.addEventListener("close", () => {
+    applicationBeingEdited = null;
+    applicationEditForm.reset();
+  });
+  applicationEditForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const row = applicationBeingEdited;
+    const userId = getSession()?.user?.id;
+    const fields = applicationEditForm.elements;
+    if (!row || !userId || applicationEditSave.disabled) return;
+    const companyName = fields.company.value.trim();
+    if (!companyName) { applicationEditStatus.textContent = "Indiquez le nom de l’entreprise."; return; }
+
+    toggleApplicationEditActions(true);
+    applicationEditStatus.textContent = "";
+    try {
+      const saved = await supabaseWrite("user_applications?id=eq." + encodeURIComponent(row.id) +
+        "&sent_at=is.null&hidden_at=is.null&status=in.(draft,ready)&select=id" +
+        "&updated_at=eq." + encodeURIComponent(row.updated_at), "PATCH", {
+        company_name: companyName,
+        job_title: fields.job.value.trim() || null,
+        company_city: fields.city.value.trim() || null,
+        company_email: fields.email.value.trim() || null,
+        last_activity_at: new Date().toISOString()
+      });
+      if (getSession()?.user?.id !== userId) return;
+      if (!saved.length) {
+        await loadApplications();
+        applicationEditStatus.textContent = "Le dossier a changé. Copiez vos modifications, puis rouvrez-le pour les appliquer.";
+        return;
+      }
+      batchSelection.delete(row.id);
+      applicationEditDialog.close();
+      await loadApplications();
+      if (getSession()?.user?.id === userId) {
+        document.querySelector("#applications-message").textContent = "Dossier modifié.";
+      }
+    } catch (error) {
+      if (getSession()?.user?.id === userId) applicationEditStatus.textContent = error.message;
+    } finally {
+      toggleApplicationEditActions(false);
+    }
+  });
+
+  document.querySelector("#applications-list").addEventListener("click", async event => {
+    const action = event.target.dataset.action;
+    if (action === "edit") {
+      const id = event.target.closest("[data-id]")?.dataset.id;
+      openApplicationEditor(applications.find(row => row.id === id));
+      return;
+    }
+    if (action === "adapt-cv") {
+      const id = event.target.closest("[data-id]")?.dataset.id;
+      const dossier = applications.find(row => row.id === id);
+      if (!dossier || !hasPremiumCv()) return;
+      showView("documents");
+      cvForm.elements.target.value = dossier.job_title || "";
+      cvForm.elements.offer.value = "";
+      document.querySelector("#cv-adapt-status").textContent = "";
+      document.querySelector("#cv-target-context").textContent = [dossier.company_name, dossier.job_title].filter(Boolean).join(" · ");
+      document.querySelector("#cv-targeting").open = true;
+      cvForm.elements.target.focus();
+      return;
+    }
+    if (action === "send") {
+      openSendDialog(event.target.closest("[data-id]")?.dataset.id);
+      return;
+    }
+    if (action !== "hide" && action !== "restore") return;
+    const row = event.target.closest("[data-id]");
+    try {
+      await supabaseWrite("user_applications?id=eq." + encodeURIComponent(row.dataset.id), "PATCH", {
+        hidden_at: action === "hide" ? new Date().toISOString() : null,
+        last_activity_at: new Date().toISOString()
+      });
+      await loadApplications();
+    } catch (error) {
+      document.querySelector("#applications-message").textContent = error.message;
+    }
+  });
+
+  document.querySelectorAll("[data-view], [data-view-link]").forEach(el => {
+    el.addEventListener("click", () => showView(el.dataset.view || el.dataset.viewLink));
+  });
+  const menuToggle = document.querySelector("#menu-toggle");
+  const sidebarScrim = document.querySelector(".sidebar-scrim");
+  function setMobileMenuOpen(open) {
+    sidebar.classList.toggle("open", open);
+    sidebarScrim.hidden = !open;
+    menuToggle.setAttribute("aria-expanded", String(open));
+    menuToggle.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
+  }
+  menuToggle.addEventListener("click", () => setMobileMenuOpen(!sidebar.classList.contains("open")));
+  sidebarScrim.addEventListener("click", () => setMobileMenuOpen(false));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && sidebar.classList.contains("open")) {
+      setMobileMenuOpen(false);
+      menuToggle.focus();
+    }
+  });
+  guestLogin.addEventListener("click", () => { setAuthMode("signin"); dialog.showModal(); });
+  document.querySelector("#guest-signup").addEventListener("click", () => { setAuthMode("signup"); dialog.showModal(); });
+  document.querySelector("#close-login").addEventListener("click", () => { if (!authBusy && !document.querySelector("#login-submit").disabled) dialog.close(); });
+  loginButton.addEventListener("click", () => {
+    if (getSession()) showView("settings");
+    else { setAuthMode("signin"); dialog.showModal(); }
+  });
+  const deleteAccountDialog = document.querySelector("#account-delete-dialog");
+  const deleteAccountInput = document.querySelector("#account-delete-confirmation");
+  const deleteAccountSubmit = document.querySelector("#account-delete-submit");
+  const deleteAccountStatus = document.querySelector("#account-delete-dialog-status");
+  const deleteAccountOpen = document.querySelector("#account-delete-open");
+  let deleteAccountBusy = false;
+  deleteAccountOpen.addEventListener("click", () => {
+    if (!getSession()?.user?.id || deleteAccountBusy) return;
+    deleteAccountInput.value = "";
+    deleteAccountStatus.textContent = "";
+    deleteAccountSubmit.disabled = true;
+    deleteAccountDialog.showModal();
+  });
+  deleteAccountInput.addEventListener("input", () => {
+    deleteAccountSubmit.disabled = deleteAccountBusy || deleteAccountInput.value !== "SUPPRIMER";
+  });
+  document.querySelector("#account-delete-cancel").addEventListener("click", () => {
+    if (!deleteAccountBusy) deleteAccountDialog.close();
+  });
+  deleteAccountDialog.addEventListener("cancel", event => {
+    if (deleteAccountBusy) event.preventDefault();
+  });
+  document.querySelector("#account-delete-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (deleteAccountBusy || deleteAccountInput.value !== "SUPPRIMER") return;
+    deleteAccountBusy = true;
+    deleteAccountSubmit.disabled = true;
+    deleteAccountOpen.disabled = true;
+    deleteAccountStatus.textContent = "Suppression du compte en cours…";
+    try {
+      const result = await invokeEdgeFunction("delete-my-account", { confirmation: "SUPPRIMER" });
+      if (!result?.deleted) throw new Error("La suppression n'a pas été confirmée par le serveur.");
+      // The deleted account must not remain authenticated in this browser.
+      setSession(null);
+      localStorage.removeItem("candidature-pro-web-signup");
+      deleteAccountDialog.close();
+      location.replace("../");
+    } catch (error) {
+      deleteAccountStatus.textContent = error.message || "Impossible de supprimer le compte.";
+    } finally {
+      deleteAccountBusy = false;
+      deleteAccountOpen.disabled = false;
+      deleteAccountSubmit.disabled = deleteAccountInput.value !== "SUPPRIMER";
+    }
+  });
+
+  signOutButton.addEventListener("click", async () => {
+    profile = null; passwordRecoveryStatus.textContent = "";
+    ++backupRequest; backupCandidate = null; backupFile.value = ""; backupPreview.textContent = backupStatus.textContent = "";
+    if (passwordDialog.open) passwordDialog.close();
+    ++accountSetupRequest;
+    accountSetup = { cv: null, gmail: null };
+    profileDetailsUser = null;
+    ++identityChangeRequest; identityChangeForm.reset(); identityChangeStatus.textContent = ""; identityChangePanel.open = false;
+    ++profileDetailsRequest;
+    document.querySelector("#profile-form").reset();
+    if (replyDialog.open) replyDialog.close();
+    cancelBatch();
+    clearSendDrafts();
+    batchSelection.clear();
+    ++documentsRequest;
+    ++cvAnalysisRequest;
+    cvAnalysisHistory.replaceChildren(); cvAnalysisResults.replaceChildren();
+    cvAnalysisResults.hidden = true; cvAnalysisStatus.textContent = "";
+    cvAnalysisHistoryStatus.textContent = "";
+    document.querySelector("#cv-analysis-target").value = "";
+    ++adminRequest; adminInFlight = null; clearTimeout(adminSearchTimer); adminUserSearch.value = ""; adminCreditMonth.value = ""; adminUpdated.textContent = "";
+    adminResults.replaceChildren();
+    ++cvLoadRequest; ++cvPhotoRequest; cvPhotoPreparing = false; clearCvPdfImport();
+    cvForm.reset(); cvForm.elements.namedItem("photo").value = ""; renderCvPhoto();
+    cvPhotoStatus.textContent = "";
+    savedCvVariants = [];
+    editingCvId = null;
+    cvVariants.length = 1;
+    cvSaveStatus.textContent = "";
+    document.querySelector("#cv-target-context").textContent = "";
+    document.querySelector("#cv-adapt-status").textContent = "";
+    supportForm.reset();
+    document.querySelector("#support-report-status").textContent = "";
+    document.querySelector("#cv-preview").replaceChildren();
+    await closeActiveDeviceSession();
+    sessionStorage.removeItem(gmailFlowKey);
+    documentForm.reset();
+    documentForm.hidden = true;
+    ++documentPreviewRequest;
+    if (documentPreview.open) documentPreview.close();
+    documentsList.replaceChildren();
+    documentsMessage.textContent = "";
+    document.querySelector("#tracking-list").replaceChildren();
+    document.querySelector("#tracking-message").textContent = "";
+    setSession(null);
+    location.replace("../");
+  });
+
+  function setAuthBusy(busy) {
+    authBusy = busy;
+    for (const node of [document.querySelector("#login-submit"), passwordForgot, signupResend, authModeSignin, authModeSignup, document.querySelector("#close-login"), microsoftSignin]) node.disabled = busy;
+  }
+  const signupConfirmationMessage = "Si cette adresse peut être utilisée, cherchez l’e-mail « Confirmez votre adresse e-mail | Candidature Pro » envoyé par notifications@transactional.candidaturepro.ch. Ouvrez son lien dans ce même navigateur, puis connectez-vous. S’il n’arrive pas, vérifiez les courriers indésirables ou renvoyez le message. Si vous avez déjà un compte, utilisez la connexion ou « Mot de passe oublié ».";
+  loginForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const submit = document.querySelector("#login-submit");
+    if (authBusy || submit.disabled || passwordForgot.disabled || !loginForm.reportValidity()) return;
+    const email = document.querySelector("#email").value.trim().toLowerCase(), password = document.querySelector("#password").value;
+    const mode = authMode;
+    if (mode === "signup" && password !== signupConfirm.value) { loginMessage.textContent = "Les deux mots de passe sont différents."; return; }
+    loginMessage.textContent = ""; setAuthBusy(true);
+    submit.textContent = mode === "signup" ? "Création en cours…" : "Connexion…";
+    try {
+      let session;
+      if (mode === "signup") {
+        const result = await window.CP_SIGNUP.create(email, password);
+        document.querySelector("#password").value = signupConfirm.value = "";
+        if (result.type === "confirmation") {
+          pendingConfirmationEmail = email; signupResendAfter = Date.now() + 60000;
+          signupResend.hidden = false; loginMessage.textContent = signupConfirmationMessage; return;
+        }
+        session = normalizeSession(result.session);
+      } else session = await signIn(email, password);
+      profile = null; setSession(session);
+      await establishActiveDeviceSession(true);
+      await touchMyProfileLogin();
+      showView("dashboard"); dialog.close(); loginForm.reset(); pendingConfirmationEmail = null;
+      await loadDashboard().catch(error => { document.querySelector("#account-label").textContent = error.message; });
+    } catch (error) {
+      loginMessage.textContent = error.message;
+      if (error.code === "email_not_confirmed") { pendingConfirmationEmail = email; signupResend.hidden = false; }
+    } finally {
+      setAuthBusy(false);
+      submit.textContent = authMode === "signup" ? "Créer mon compte gratuit" : "Se connecter";
+    }
+  });
+  signupResend.addEventListener("click", async () => {
+    if (authBusy || signupResend.disabled || !pendingConfirmationEmail) return;
+    const email = document.querySelector("#email").value.trim().toLowerCase();
+    if (email !== pendingConfirmationEmail) { loginMessage.textContent = "L’adresse a changé. Relancez la connexion ou l’inscription pour cette adresse."; return; }
+    if (Date.now() < signupResendAfter) { loginMessage.textContent = "Patientez encore " + Math.ceil((signupResendAfter - Date.now()) / 1000) + " seconde(s) avant de renvoyer le message."; return; }
+    setAuthBusy(true); loginMessage.textContent = "Demande du message de confirmation…";
+    try {
+      await window.CP_SIGNUP.resend(email); signupResendAfter = Date.now() + 60000;
+      loginMessage.textContent = signupConfirmationMessage;
+    } catch (error) { loginMessage.textContent = error.message; }
+    finally { setAuthBusy(false); }
+  });
+
+  const batchSelection = new Set();
+  let batchQueue = [];
+  let batchSize = 0;
+  let batchDrafts = [];
+  const batchDialog = document.querySelector("#batch-dialog");
+  const batchConfirm = document.querySelector("#batch-confirm");
+  const batchStatus = document.querySelector("#batch-status");
+  const batchStart = document.querySelector("#batch-start");
+  const batchProgress = document.querySelector("#batch-progress");
+
+  function readyForBatch(row) {
+    return row && row.status === "ready" && row.company_email && !row.hidden_at && !row.sent_at;
+  }
+
+  function updateBatchSelection() {
+    for (const id of batchSelection) {
+      if (!readyForBatch(applications.find(row => row.id === id))) batchSelection.delete(id);
+    }
+    batchStart.disabled = !batchSelection.size;
+    batchStart.textContent = batchSelection.size ? "Préparer la sélection (" + batchSelection.size + ")" : "Préparer la sélection";
+  }
+
+  document.querySelector("#applications-list").addEventListener("change", event => {
+    if (!event.target.matches("[data-batch-choice]")) return;
+    const id = event.target.closest("[data-id]").dataset.id;
+    if (event.target.checked) batchSelection.add(id);
+    else batchSelection.delete(id);
+    updateBatchSelection();
+  });
+
+  document.querySelector("#batch-select").addEventListener("click", () => {
+    document.querySelectorAll("#applications-list [data-batch-choice]").forEach(input => {
+      batchSelection.add(input.closest("[data-id]").dataset.id);
+    });
+    renderApplications();
+  });
+
+  async function verifyReviewedApplication(draft) {
+    const rows = await supabaseFetch("user_applications?id=eq." + encodeURIComponent(draft.applicationId) +
+      "&select=id,company_email,status,sent_at,hidden_at,updated_at");
+    const row = rows[0];
+    if (!readyForBatch(row) || row.company_email !== draft.recipient || row.updated_at !== draft.updatedAt) {
+      throw new Error("Dossier modifié depuis le contrôle final. Rouvrez-le pour vérifier son contenu.");
+    }
+  }
+
+  function nextBatchApplication() {
+    while (batchQueue.length) {
+      const id = batchQueue.shift();
+      if (readyForBatch(applications.find(row => row.id === id))) {
+        openSendDialog(id);
+        return;
+      }
+    }
+    batchSize = 0;
+    if (!batchDrafts.length) return;
+    const recipients = document.querySelector("#batch-recipients");
+    recipients.replaceChildren();
+    for (const draft of batchDrafts) {
+      const item = document.createElement("li");
+      const files = draft.files.map(file => file.name).join(", ");
+      item.textContent = [draft.companyName, draft.recipient, draft.subject, files || "Aucune pièce jointe"].join(" · ");
+      recipients.append(item);
+    }
+    batchStatus.textContent = "";
+    batchConfirm.hidden = false;
+    const quotaMessage = document.querySelector("#batch-quota");
+    quotaMessage.textContent = "Vérification du quota…";
+    batchDialog.showModal();
+    const drafts = batchDrafts;
+    const userId = getSession()?.user?.id;
+    loadSendQuota().catch(() => null).then(quota => {
+      if (!batchDialog.open || batchDrafts !== drafts || getSession()?.user?.id !== userId) return;
+      const exceedsQuota = quota && !quota.premium && drafts.length > quota.remaining;
+      quotaMessage.textContent = describeSendQuota(quota) + (exceedsQuota
+        ? ". Le lot dépasse le quota restant. Les dossiers au-delà du plafond seront refusés."
+        : ".");
+    });
+  }
+
+  document.querySelector("#batch-cancel").addEventListener("click", () => batchDialog.close());
+  batchDialog.addEventListener("cancel", event => {
+    if (batchConfirm.disabled) event.preventDefault();
+  });
+  batchDialog.addEventListener("close", cancelBatch);
+  document.querySelector("#batch-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (batchConfirm.disabled || batchConfirm.hidden) return;
+    const userId = getSession()?.user?.id;
+    if (!userId) return;
+    const close = document.querySelector("#batch-cancel");
+    batchConfirm.disabled = close.disabled = true;
+    const outcomes = [];
+    const uniqueDrafts = [...batchDrafts];
+    try {
+      for (const draft of uniqueDrafts) {
+        if (getSession()?.user?.id !== userId) break;
+        batchStatus.textContent = "Envoi " + (outcomes.length + 1) + " sur " + uniqueDrafts.length + "…";
+        try {
+          const attachments = await encodeSendFiles(draft.files);
+          await verifyReviewedApplication(draft);
+          if (getSession()?.user?.id !== userId) break;
+          await invokeEdgeFunction(mailProviderFunction(draft.provider), { action: "send", applicationId: draft.applicationId,
+            recipient: draft.recipient, subject: draft.subject, message: draft.message, reviewedAt: draft.updatedAt, attachments });
+          removeSendDraft(userId, draft.applicationId);
+          batchSelection.delete(draft.applicationId);
+          outcomes.push(draft.companyName + " · " + draft.recipient + " · Envoyée via " + mailProviderName(draft.provider));
+        } catch (error) {
+          outcomes.push(draft.companyName + " · " + draft.recipient + " · " + error.message);
+        }
+      }
+      batchStatus.replaceChildren(...outcomes.map(line => {
+        const result = document.createElement("div");
+        result.textContent = line;
+        return result;
+      }));
+      await Promise.allSettled([loadApplications(), loadDashboard()]);
+    } finally {
+      batchConfirm.hidden = true;
+      batchConfirm.disabled = close.disabled = false;
+    }
+  });
+
+  batchStart.addEventListener("click", () => {
+    updateBatchSelection();
+    batchDrafts = [];
+    batchQueue = [...batchSelection];
+    batchSize = batchQueue.length;
+    nextBatchApplication();
+  });
+
+  const sendDialog = document.querySelector("#send-dialog");
+  const sendForm = document.querySelector("#send-form");
+  const sendSubmit = document.querySelector("#send-submit");
+  const sendStatus = document.querySelector("#send-status");
+  const sendProvider = document.querySelector("#send-provider");
+  const sendProviderLabel = document.querySelector("#send-provider-label");
+
+  function mailProviderFunction(provider) { return provider === "outlook" ? "outlook-web" : "gmail-web"; }
+  function mailProviderName(provider) { return provider === "outlook" ? "Outlook" : "Gmail"; }
+  let sendApplication = null;
+  let reviewed = null;
+  const sendAi = document.querySelector("#send-ai");
+  const sendAiButton = document.querySelector("#send-ai-generate");
+
+  const sendAiContext = document.querySelector("#send-ai-cv");
+  const sendAiSourceStatus = document.querySelector("#send-ai-source-status");
+  const sendAiProfile = document.querySelector("#send-ai-profile");
+  const sendAiVariant = document.querySelector("#send-ai-variant");
+  const sendAiUseVariant = document.querySelector("#send-ai-use-variant");
+  let letterCvRequest = 0;
+
+  function applyLetterContext(parts) {
+    const text = parts.filter(value => typeof value === "string" && value.trim()).join("\n\n");
+    if (!text) {
+      sendAiSourceStatus.textContent = "Cette source ne contient aucun élément à reprendre.";
+      return;
+    }
+    if (sendAiContext.value.trim() && !window.confirm("Remplacer le texte actuel du champ Expérience et compétences ?")) return;
+    sendAiContext.value = text.slice(0, sendAiContext.maxLength);
+    sendAiSourceStatus.textContent = text.length > sendAiContext.maxLength
+      ? "Texte inséré dans la limite de 4 000 caractères. Relisez-le avant de générer la lettre."
+      : "Texte ajouté. Vous pouvez le modifier avant de générer la lettre.";
+  }
+
+  sendAi.addEventListener("toggle", async () => {
+    const userId = getSession()?.user?.id;
+    if (!sendAi.open || !sendDialog.open || !userId || reviewed) return;
+    const request = ++letterCvRequest;
+    try {
+      const rows = await supabaseFetch("web_cv_variants?select=id,label&order=updated_at.desc&limit=200");
+      if (request !== letterCvRequest || getSession()?.user?.id !== userId || !sendDialog.open) return;
+      const selected = sendAiVariant.value;
+      sendAiVariant.length = 1;
+      for (const row of rows) sendAiVariant.add(new Option(row.label, row.id));
+      sendAiVariant.value = rows.some(row => row.id === selected) ? selected : "";
+    } catch (error) {
+      if (request === letterCvRequest && sendDialog.open && getSession()?.user?.id === userId) {
+        sendAiSourceStatus.textContent = error.message;
+      }
+    }
+  });
+
+  sendAiUseVariant.addEventListener("click", async () => {
+    const userId = getSession()?.user?.id;
+    const id = sendAiVariant.value;
+    const request = letterCvRequest;
+    const current = () => sendDialog.open && !reviewed && request === letterCvRequest && getSession()?.user?.id === userId;
+    if (!userId || sendAiUseVariant.disabled) return;
+    if (!id) { sendAiSourceStatus.textContent = "Choisissez un CV enregistré."; return; }
+    sendAiUseVariant.disabled = true;
+    try {
+      const rows = await supabaseFetch("web_cv_variants?id=eq." + encodeURIComponent(id) + "&select=fields");
+      if (!current() || sendAiVariant.value !== id) return;
+      const fields = rows[0]?.fields;
+      if (!fields) { sendAiSourceStatus.textContent = "Le CV sélectionné n’est plus disponible."; return; }
+      applyLetterContext([fields.summary, fields.experience, fields.skills, fields.education]);
+    } catch (error) {
+      if (current()) sendAiSourceStatus.textContent = error.message;
+    } finally {
+      sendAiUseVariant.disabled = false;
+    }
+  });
+
+  sendAiProfile.addEventListener("click", async () => {
+    const userId = getSession()?.user?.id;
+    const dossier = sendApplication;
+    const request = letterCvRequest;
+    if (!userId || !dossier || sendAiProfile.disabled) return;
+    sendAiProfile.disabled = true;
+    try {
+      const details = await fetchProfileDetails(userId);
+      if (!sendDialog.open || sendApplication !== dossier || request !== letterCvRequest ||
+          reviewed || getSession()?.user?.id !== userId) return;
+      applyLetterContext([details.skills, details.languages]);
+    } catch (error) {
+      if (sendDialog.open && sendApplication === dossier && request === letterCvRequest &&
+          getSession()?.user?.id === userId) sendAiSourceStatus.textContent = error.message;
+    } finally {
+      sendAiProfile.disabled = false;
+    }
+  });
+
+  sendAiButton.addEventListener("click", async () => {
+    const dossier = sendApplication;
+    const userId = getSession()?.user?.id;
+    const message = document.querySelector("#send-message");
+    const initialMessage = message.value;
+    const summary = document.querySelector("#send-ai-cv").value.trim();
+    const jobOffer = document.querySelector("#send-ai-offer").value.trim();
+    if (!dossier || !userId || !summary) {
+      sendStatus.textContent = "Indiquez votre expérience et vos compétences pour préparer la lettre.";
+      return;
+    }
+    sendAiButton.disabled = true;
+    sendStatus.textContent = "Génération en cours…";
+    try {
+      const result = await invokeEdgeFunction("generate-motivation-letter", {
+        company: dossier.company_name, jobTitle: dossier.job_title || "", city: dossier.company_city || "",
+        jobOffer, cv: { summary }
+      });
+      if (!sendDialog.open || sendApplication !== dossier || getSession()?.user?.id !== userId || reviewed) return;
+      if (message.value !== initialMessage) {
+        sendStatus.textContent = "Le message a été modifié pendant la génération. Vos modifications sont conservées.";
+        return;
+      }
+      if (typeof result.letter !== "string" || !result.letter.trim() || result.letter.length > 12000) {
+        throw new Error("La lettre générée est vide ou dépasse la taille autorisée.");
+      }
+      message.value = result.letter.trim();
+      sendStatus.textContent = "Lettre ajoutée. Tu peux la modifier avant le contrôle final.";
+    } catch (error) {
+      if (sendDialog.open && sendApplication === dossier && getSession()?.user?.id === userId) sendStatus.textContent = error.message;
+    } finally {
+      sendAiButton.disabled = false;
+    }
+  });
+
+  const sendReview = document.querySelector("#send-review");
+  const sendTitle = document.querySelector("#send-title");
+  const sendInputs = ["subject", "message", "files"].map(name => document.querySelector("#send-" + name));
+
+  const librarySelect = document.querySelector("#send-library");
+  const libraryAdd = document.querySelector("#send-add-document");
+  const librarySummary = document.querySelector("#send-selected-documents");
+  let libraryFiles = [];
+  let selectedDocuments = [];
+  const selectedDocumentSources = new Map();
+  const selectedDocumentList = document.querySelector("#send-document-list");
+
+  function renderSelectedDocuments() {
+    selectedDocumentList.replaceChildren();
+    selectedDocumentList.hidden = Boolean(reviewed) || selectedDocuments.length === 0;
+    librarySummary.hidden = Boolean(reviewed) || selectedDocuments.length === 0;
+    librarySummary.textContent = "Retirer tous les documents ajoutés";
+    for (const file of selectedDocuments) {
+      const row = document.createElement("li");
+      const name = document.createElement("span");
+      name.textContent = file.name + " · " + new Intl.NumberFormat("fr-CH", { maximumFractionDigits: 1 }).format(file.size / 1024) + " Ko";
+      const remove = document.createElement("button");
+      remove.type = "button"; remove.className = "secondary compact"; remove.textContent = "Retirer";
+      remove.setAttribute("aria-label", "Retirer " + file.name);
+      remove.addEventListener("click", () => {
+        if (reviewed || sendSubmit.disabled) return;
+        const source = selectedDocumentSources.get(file);
+        selectedDocuments = selectedDocuments.filter(item => item !== file);
+        selectedDocumentSources.delete(file);
+        for (const option of librarySelect.options) if (option.value === source) option.disabled = false;
+        libraryAdd.disabled = !librarySelect.value || selectedDocuments.length >= 8;
+        renderSelectedDocuments();
+      });
+      row.append(name, remove); selectedDocumentList.append(row);
+    }
+  }
+
+  async function loadSendDocuments(dossier) {
+    const session = await ensureSession();
+    if (!session) return;
+    const files = await listDocuments(session);
+    if (!sendDialog.open || sendApplication !== dossier || getSession()?.user?.id !== session.user.id) return;
+    libraryFiles = files;
+    for (const [index, file] of files.entries()) {
+      librarySelect.add(new Option(file.label + " · " + file.name.replace(/^[a-f0-9-]{36}_/, ""), index));
+    }
+  }
+
+  librarySelect.addEventListener("change", () => { libraryAdd.disabled = !librarySelect.value; });
+  libraryAdd.addEventListener("click", async () => {
+    const option = librarySelect.selectedOptions[0];
+    const documentFile = libraryFiles[option?.value];
+    const dossier = sendApplication;
+    if (!documentFile || selectedDocuments.length >= 8) return;
+    libraryAdd.disabled = true;
+    librarySelect.disabled = true;
+    try {
+      const session = await ensureSession();
+      if (!session) return;
+      const response = await documentRequest(session, "authenticated/" + documentsBucket + "/" +
+        documentFile.prefix + "/" + encodeURIComponent(documentFile.name));
+      const blob = await response.blob();
+      if (!sendDialog.open || sendApplication !== dossier || reviewed || getSession()?.user?.id !== session.user.id) return;
+      const name = documentFile.name.replace(/^[a-f0-9-]{36}_/, "");
+      if (await blob.slice(0, 5).text() !== "%PDF-") throw new Error("Ce document n’est pas un PDF valide.");
+      if (!sendDialog.open || sendApplication !== dossier || reviewed || getSession()?.user?.id !== session.user.id) return;
+      const existing = [...sendInputs[2].files, ...selectedDocuments];
+      if (existing.length >= 8 || existing.reduce((total, file) => total + file.size, blob.size) > 10 * 1024 * 1024) {
+        throw new Error("Le dossier accepte au maximum huit PDF de 10 Mo au total. Retirez une pièce jointe avant d’ajouter ce document.");
+      }
+      const attached = new File([blob], name, { type: "application/pdf" });
+      selectedDocuments.push(attached); selectedDocumentSources.set(attached, option.value);
+      renderSelectedDocuments();
+      option.disabled = true;
+      librarySelect.value = "";
+    } catch (error) {
+      if (sendDialog.open && sendApplication === dossier) sendStatus.textContent = error.message;
+    } finally {
+      if (sendApplication === dossier) {
+        librarySelect.disabled = false;
+        libraryAdd.disabled = !librarySelect.value || selectedDocuments.length >= 8;
+      }
+    }
+  });
+
+  librarySummary.addEventListener("click", () => {
+    if (reviewed || sendSubmit.disabled) return;
+    selectedDocuments = []; selectedDocumentSources.clear();
+    renderSelectedDocuments();
+    for (const option of librarySelect.options) option.disabled = false;
+    libraryAdd.disabled = !librarySelect.value;
+  });
+
+  const sendSaveDraft = document.querySelector("#send-save-draft");
+  const sendDraftPrefix = "candidature-pro-send-draft:";
+
+  function sendDraftKey(userId, applicationId) {
+    return sendDraftPrefix + userId + ":" + applicationId;
+  }
+
+  function clearSendDrafts() {
+    try {
+      for (let index = sessionStorage.length - 1; index >= 0; index--) {
+        const key = sessionStorage.key(index);
+        if (key?.startsWith(sendDraftPrefix) || key?.startsWith(followupDraftPrefix) || key?.startsWith(replyDraftPrefix)) sessionStorage.removeItem(key);
+      }
+    } catch { /* Le navigateur peut bloquer le stockage de session. */ }
+  }
+
+  function removeSendDraft(userId, applicationId) {
+    try { sessionStorage.removeItem(sendDraftKey(userId, applicationId)); }
+    catch { /* L’envoi est déjà confirmé. */ }
+  }
+
+  sendSaveDraft.addEventListener("click", () => {
+    const userId = getSession()?.user?.id;
+    if (!userId || !sendApplication || reviewed) return;
+    const [subject, message] = sendInputs;
+    try {
+      sessionStorage.setItem(sendDraftKey(userId, sendApplication.id),
+        JSON.stringify({ subject: subject.value, message: message.value, provider: sendProvider.value }));
+      sendStatus.textContent = "Brouillon conservé dans cet onglet. Ajoutez à nouveau les PDF à la réouverture.";
+    } catch {
+      sendStatus.textContent = "Le navigateur n’a pas pu conserver le brouillon.";
+    }
+  });
+
+  function editSendDraft() {
+    reviewed = null;
+    sendSaveDraft.hidden = false;
+    sendReview.hidden = true;
+    sendProvider.disabled = false;
+    sendProviderLabel.hidden = false;
+    sendAi.hidden = false;
+    librarySelect.closest("label").hidden = false;
+    libraryAdd.hidden = false;
+    renderSelectedDocuments();
+    for (const input of sendInputs) {
+      input.disabled = false;
+      input.closest("label").hidden = false;
+    }
+    sendTitle.textContent = "Préparer l’envoi";
+    sendSubmit.textContent = "Contrôle final";
+    sendStatus.textContent = "";
+  }
+
+  document.querySelector("#send-edit").addEventListener("click", () => {
+    editSendDraft();
+    sendInputs[0].focus();
+  });
+
+  function openSendDialog(id) {
+    const dossier = applications.find(application => application.id === id);
+    if (!dossier?.company_email || !getSession()?.user?.id) return;
+    sendApplication = dossier;
+    batchProgress.hidden = !batchSize;
+    document.querySelector("#send-skip").hidden = !batchSize;
+    batchProgress.textContent = batchSize ? "Dossier " + (batchSize - batchQueue.length) + " sur " + batchSize : "";
+    sendForm.reset();
+    libraryFiles = [];
+    selectedDocuments = []; selectedDocumentSources.clear(); renderSelectedDocuments();
+    librarySelect.length = 1;
+    librarySelect.disabled = false;
+    libraryAdd.disabled = true;
+    librarySummary.textContent = "";
+    librarySummary.hidden = true;
+    sendAi.open = false;
+    ++letterCvRequest;
+    sendAiVariant.length = 1;
+    sendAiSourceStatus.textContent = "";
+    editSendDraft();
+    sendSubmit.disabled = false;
+    sendStatus.textContent = "";
+    document.querySelector("#send-recipient").textContent = "Destinataire · " + dossier.company_email;
+    document.querySelector("#send-subject").value =
+      (dossier.job_title ? "Candidature – " + dossier.job_title : "Candidature spontanée").slice(0, 120);
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(sendDraftKey(getSession().user.id, dossier.id)) || "null");
+      if (typeof draft?.subject === "string" && typeof draft.message === "string") {
+        sendInputs[0].value = draft.subject.slice(0, 120);
+        sendInputs[1].value = draft.message.slice(0, 12000);
+        if (draft.provider === "outlook" || draft.provider === "gmail") sendProvider.value = draft.provider;
+        sendStatus.textContent = "Brouillon restauré. Ajoutez les PDF avant le contrôle final.";
+      }
+    } catch { /* La préparation reste disponible sans brouillon local. */ }
+    sendDialog.showModal();
+    loadSendDocuments(dossier).catch(() => {
+      if (sendDialog.open && sendApplication === dossier && !reviewed) {
+        sendStatus.textContent = "Documents indisponibles. Vous pouvez joindre un PDF depuis votre appareil.";
+      }
+    });
+  }
+
+  function cancelBatch() {
+    batchQueue = [];
+    batchDrafts = [];
+    batchSize = 0;
+  }
+
+  document.querySelector("#send-skip").addEventListener("click", () => {
+    if (!batchSize || !sendApplication || sendSubmit.disabled) return;
+    batchSelection.delete(sendApplication.id);
+    updateBatchSelection();
+    sendDialog.close();
+    nextBatchApplication();
+  });
+
+  document.querySelector("#send-cancel").addEventListener("click", () => {
+    if (sendSubmit.disabled) return;
+    cancelBatch();
+    sendDialog.close();
+  });
+  sendDialog.addEventListener("cancel", event => {
+    if (sendSubmit.disabled) event.preventDefault();
+    else cancelBatch();
+  });
+  async function checkSendDraft(application, files, provider) {
+    const providerName = mailProviderName(provider);
+    const [blockedResponse, mailStatus] = await Promise.all([
+      supabaseRpc("is_company_email_blocked", {
+        p_company_name: application.company_name, p_city: application.company_city || "", p_email: application.company_email
+      }),
+      invokeEdgeFunction(mailProviderFunction(provider), { action: "status" }),
+      Promise.all(files.map(validateSendPdf))
+    ]);
+    const blocked = Array.isArray(blockedResponse) ? blockedResponse[0] : blockedResponse;
+    if (blocked === true) throw new Error("Cette adresse est bloquée dans la base entreprises. Vérifiez le contact dans le dossier.");
+    if (blocked !== false) throw new Error("Impossible de vérifier le destinataire. Réessayez.");
+    if (!mailStatus.configured) throw new Error("Le service " + providerName + " est indisponible.");
+    if (!mailStatus.connected) throw new Error("Connectez " + providerName + " dans Paramètres avant de poursuivre.");
+  }
+
+  sendForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (sendSubmit.disabled || !sendApplication) return;
+    const userId = getSession()?.user?.id;
+    if (!userId) return;
+    if (!reviewed) {
+      const dossier = sendApplication;
+      const [subject, message, fileInput] = sendInputs;
+      const draft = { subject: subject.value.trim(), message: message.value.trim(), provider: sendProvider.value, files: [...fileInput.files, ...selectedDocuments] };
+      if (!draft.subject || !draft.message) {
+        sendStatus.textContent = "Renseignez l’objet et le message.";
+        return;
+      }
+      if (draft.files.length > 8 || draft.files.some(file => !/\.pdf$/i.test(file.name)) ||
+          draft.files.reduce((total, file) => total + file.size, 0) > 10 * 1024 * 1024) {
+        sendStatus.textContent = "Choisissez au maximum huit PDF de 10 Mo au total.";
+        return;
+      }
+      sendSubmit.disabled = true;
+      sendStatus.textContent = "Vérification du destinataire, de " + mailProviderName(draft.provider) + " et des pièces jointes…";
+      try {
+        await checkSendDraft(dossier, draft.files, draft.provider);
+        if (!sendDialog.open || sendApplication !== dossier || getSession()?.user?.id !== userId) return;
+        const currentFiles = [...fileInput.files, ...selectedDocuments];
+        if (draft.subject !== subject.value.trim() || draft.message !== message.value.trim() ||
+            draft.files.length !== currentFiles.length || draft.files.some((file, index) => file !== currentFiles[index])) {
+          sendStatus.textContent = "Le brouillon a changé. Relancez le contrôle final.";
+          return;
+        }
+      } catch (error) {
+        if (sendDialog.open && sendApplication === dossier && getSession()?.user?.id === userId) sendStatus.textContent = error.message;
+        return;
+      } finally {
+        sendSubmit.disabled = false;
+      }
+      reviewed = draft;
+      sendProvider.disabled = true;
+      sendProviderLabel.hidden = true;
+      sendSaveDraft.hidden = true;
+      for (const input of sendInputs) {
+        input.disabled = true;
+        input.closest("label").hidden = true;
+      }
+      document.querySelector("#send-preview-subject").textContent = draft.subject;
+      document.querySelector("#send-preview-message").textContent = draft.message;
+      document.querySelector("#send-preview-files").textContent = draft.files.length
+        ? "Pièces jointes · " + draft.files.map(file => file.name).join(", ")
+        : "Aucune pièce jointe";
+      sendStatus.textContent = "";
+      sendTitle.textContent = "Contrôle final";
+      sendSubmit.textContent = batchSize ? "Valider ce dossier pour le lot" : "Confirmer l’envoi via " + mailProviderName(draft.provider);
+      sendAi.hidden = true;
+      librarySelect.closest("label").hidden = true;
+      libraryAdd.hidden = true;
+      librarySummary.hidden = true;
+      selectedDocumentList.hidden = true;
+      sendReview.hidden = false;
+      sendReview.focus();
+      return;
+    }
+    const application = sendApplication;
+    const draft = { ...reviewed, applicationId: application.id, recipient: application.company_email,
+      companyName: application.company_name, updatedAt: application.updated_at };
+    if (batchSize) {
+      batchDrafts.push(draft);
+      sendDialog.close();
+      nextBatchApplication();
+      return;
+    }
+    const editButton = document.querySelector("#send-edit");
+    editButton.disabled = true;
+    sendSubmit.disabled = true;
+    document.querySelector("#send-cancel").disabled = true;
+    sendStatus.textContent = "Envoi en cours…";
+    try {
+      const attachments = await encodeSendFiles(draft.files);
+      await verifyReviewedApplication(draft);
+      if (!userId || getSession()?.user?.id !== userId) return;
+      await invokeEdgeFunction(mailProviderFunction(draft.provider), {
+        action: "send", attachments, applicationId: application.id, recipient: application.company_email,
+        subject: draft.subject, message: draft.message, reviewedAt: draft.updatedAt
+      });
+      if (getSession()?.user?.id !== userId) return;
+      removeSendDraft(userId, application.id);
+      batchSelection.delete(application.id);
+      sendDialog.close();
+      await Promise.all([loadApplications(), loadDashboard().catch(() => {})]);
+      if (getSession()?.user?.id !== userId) return;
+      document.querySelector("#applications-message").textContent = "Candidature envoyée via " + mailProviderName(draft.provider) + ".";
+      nextBatchApplication();
+    } catch (error) {
+      if (getSession()?.user?.id === userId) sendStatus.textContent = error.message;
+    } finally {
+      sendSubmit.disabled = false;
+      editButton.disabled = false;
+      document.querySelector("#send-cancel").disabled = false;
+    }
+  });
+
+  async function validateSendPdf(file) {
+    if (!/\.pdf$/i.test(file.name) || await file.slice(0, 5).text() !== "%PDF-") {
+      throw new Error("Les pièces jointes doivent être des PDF.");
+    }
+  }
+
+  async function encodeSendFiles(files) {
+    return Promise.all(files.map(async file => {
+        await validateSendPdf(file);
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let binary = "";
+        for (let offset = 0; offset < bytes.length; offset += 8192) {
+          binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+        }
+        return { name: file.name, data: btoa(binary) };
+      }));
+  }
+
+  const gmailStatus = document.querySelector("#gmail-status");
+  const gmailConnect = document.querySelector("#gmail-connect");
+  const gmailDisconnect = document.querySelector("#gmail-disconnect");
+  const gmailFlowKey = "candidature-pro-gmail-flow";
+  const outlookFlowKey = "candidature-pro-outlook-flow";
+  const outlookStatus = document.querySelector("#outlook-status");
+  const outlookConnect = document.querySelector("#outlook-connect");
+  const outlookDisconnect = document.querySelector("#outlook-disconnect");
+
+  async function loadOutlook() {
+    const userId = getSession()?.user?.id;
+    outlookConnect.hidden = outlookDisconnect.hidden = true;
+    outlookStatus.textContent = userId ? "Vérification de la connexion Outlook…" : "Connectez-vous à Candidature Pro pour lier Outlook.";
+    if (!userId) return;
+    try {
+      const result = await invokeEdgeFunction("outlook-web", { action: "status" });
+      if (getSession()?.user?.id !== userId) return;
+      outlookConnect.hidden = !result.configured || result.connected;
+      outlookDisconnect.hidden = !result.connected;
+      outlookStatus.textContent = result.connected ? "Compte Outlook connecté." :
+        result.configured ? "Aucun compte Outlook connecté." : "La connexion Outlook attend la configuration Microsoft.";
+    } catch (error) {
+      if (getSession()?.user?.id === userId) outlookStatus.textContent = error.message;
+    }
+  }
+
+  outlookConnect.addEventListener("click", async () => {
+    const userId = getSession()?.user?.id;
+    if (!userId) return;
+    outlookConnect.disabled = true;
+    try {
+      const verifier = gmailEncode(crypto.getRandomValues(new Uint8Array(32)));
+      const state = gmailEncode(crypto.getRandomValues(new Uint8Array(32)));
+      const challenge = gmailEncode(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
+      const result = await invokeEdgeFunction("outlook-web", { action: "start", challenge, state });
+      if (getSession()?.user?.id !== userId) return;
+      const url = new URL(result.url);
+      if (url.origin !== "https://login.microsoftonline.com" || !url.pathname.endsWith("/oauth2/v2.0/authorize"))
+        throw new Error("Adresse Microsoft inattendue.");
+      sessionStorage.setItem(outlookFlowKey, JSON.stringify({ verifier, state, userId, startedAt: Date.now() }));
+      location.assign(url.href);
+    } catch (error) { outlookStatus.textContent = error.message; }
+    finally { outlookConnect.disabled = false; }
+  });
+
+  outlookDisconnect.addEventListener("click", async () => {
+    outlookDisconnect.disabled = true;
+    try { await invokeEdgeFunction("outlook-web", { action: "disconnect" }); await loadOutlook(); }
+    catch (error) { outlookStatus.textContent = error.message; }
+    finally { outlookDisconnect.disabled = false; }
+  });
+
+  async function finishOutlookConnection() {
+    const url = new URL(location.href);
+    if (!url.searchParams.has("state") || !(url.searchParams.has("code") || url.searchParams.has("error"))) return false;
+    const stored = sessionStorage.getItem(outlookFlowKey);
+    if (!stored) return false;
+    sessionStorage.removeItem(outlookFlowKey);
+    history.replaceState(null, "", url.pathname);
+    showView("settings", false);
+    try {
+      const flow = JSON.parse(stored);
+      if (flow.state !== url.searchParams.get("state") || Date.now() - flow.startedAt > 10 * 60 * 1000 ||
+          flow.userId !== getSession()?.user?.id || !url.searchParams.get("code"))
+        throw new Error(url.searchParams.has("error") ? "L’autorisation Outlook a été refusée." : "La demande Outlook a expiré. Réessayez.");
+      await invokeEdgeFunction("outlook-web", { action: "exchange", code: url.searchParams.get("code"), verifier: flow.verifier });
+      await loadOutlook();
+    } catch (error) { await loadOutlook(); outlookStatus.textContent = error.message; }
+    return true;
+  }
+
+  function gmailEncode(bytes) {
+    return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  const settingsCheck = document.querySelector("#settings-check");
+  const settingsCheckResults = document.querySelector("#settings-check-results");
+  settingsCheck.addEventListener("click", async () => {
+    const userId = getSession()?.user?.id;
+    if (!userId || settingsCheck.disabled) return;
+    settingsCheck.disabled = true;
+    settingsCheckResults.hidden = false;
+    const showChecks = checks => settingsCheckResults.replaceChildren(...checks.map(text => {
+      const item = document.createElement("li");
+      item.textContent = text;
+      return item;
+    }));
+    showChecks(["Vérification en cours…"]);
+    try {
+      const checks = await Promise.allSettled([
+        supabaseFetch("user_applications?select=id&limit=1"),
+        invokeEdgeFunction("gmail-web", { action: "status" }),
+        invokeEdgeFunction("outlook-web", { action: "status" })
+      ]);
+      if (getSession()?.user?.id !== userId) return;
+      const [applicationsCheck, gmailCheck, outlookCheck] = checks;
+      showChecks([
+        applicationsCheck.status === "fulfilled" ? "Accès aux candidatures opérationnel." : "Accès aux candidatures indisponible.",
+        gmailCheck.status !== "fulfilled" ? "Service Gmail indisponible." :
+          !gmailCheck.value.configured ? "Service Gmail en attente de configuration." :
+          gmailCheck.value.connected ? "Connexion Gmail enregistrée." : "Aucun compte Gmail lié.",
+        outlookCheck.status !== "fulfilled" ? "Service Outlook indisponible." :
+          !outlookCheck.value.configured ? "Service Outlook en attente de configuration." :
+          outlookCheck.value.connected ? "Connexion Outlook enregistrée." : "Aucun compte Outlook lié."
+      ]);
+    } finally {
+      settingsCheck.disabled = false;
+    }
+  });
+
+  async function loadGmail() {
+    const userId = getSession()?.user?.id;
+    gmailConnect.hidden = true;
+    gmailDisconnect.hidden = true;
+    gmailStatus.textContent = userId ? "Vérification de la connexion Gmail…" : "Connectez-vous à Candidature Pro pour lier Gmail.";
+    if (!userId) return;
+    try {
+      const result = await invokeEdgeFunction("gmail-web", { action: "status" });
+      if (getSession()?.user?.id !== userId) return;
+      gmailConnect.hidden = !result.configured || result.connected;
+      gmailDisconnect.hidden = !result.connected;
+      gmailStatus.textContent = result.connected ? "Compte Gmail connecté." :
+        result.configured ? "Aucun compte Gmail connecté." : "La connexion Gmail web attend la configuration Google.";
+    } catch {
+      if (getSession()?.user?.id === userId) gmailStatus.textContent = "Le service Gmail est indisponible.";
+    }
+  }
+
+  const refreshReplies = document.querySelector("#refresh-replies");
+  const authorizeReplies = document.querySelector("#authorize-replies");
+  const repliesStatus = document.querySelector("#replies-status");
+
+  const gmailSyncInterval = 5 * 60 * 1000;
+  let lastGmailSync = 0;
+  let lastGmailSyncUser = null;
+  let gmailSyncRunning = false;
+
+  const trackingVisible = () => !appShell.hidden && !document.hidden &&
+    document.querySelector("#tracking-view").classList.contains("active");
+
+  const gmailSyncVisible = () => !appShell.hidden && !document.hidden &&
+    (trackingVisible() || document.querySelector("#dashboard").classList.contains("active"));
+
+  function syncGmailRepliesAutomatically() {
+    const userId = getSession()?.user?.id;
+    if (userId && gmailSyncVisible() &&
+        (lastGmailSyncUser !== userId || Date.now() - lastGmailSync >= gmailSyncInterval)) {
+      syncGmailReplies(false);
+    }
+  }
+
+  async function syncGmailReplies(manual) {
+    const userId = getSession()?.user?.id;
+    if (!userId || gmailSyncRunning) return;
+    gmailSyncRunning = true;
+    lastGmailSync = Date.now();
+    lastGmailSyncUser = userId;
+    refreshReplies.disabled = true;
+    if (manual) repliesStatus.textContent = "Recherche des réponses Gmail…";
+    let updated = 0;
+    let checked = 0;
+    let after = null;
+    try {
+      do {
+        const result = await invokeEdgeFunction("gmail-web", { action: "refresh_replies", after });
+        if (getSession()?.user?.id !== userId) return;
+        updated += result.updated || 0;
+        checked += result.checked || 0;
+        authorizeReplies.hidden = !result.needsConsent;
+        if (result.needsConsent) {
+          repliesStatus.textContent = "Autorisez Gmail pour vérifier les réponses à vos candidatures.";
+          return;
+        }
+        after = result.next || null;
+        if (after && manual) repliesStatus.textContent = checked + " dossiers vérifiés…";
+        if (after && !manual && !gmailSyncVisible()) {
+          lastGmailSync = 0;
+          return;
+        }
+      } while (after);
+      repliesStatus.textContent = updated ? updated + " candidature(s) mise(s) à jour." :
+        checked ? "Aucune nouvelle réponse." : "Aucun envoi Gmail à vérifier.";
+    } catch (error) {
+      if (getSession()?.user?.id === userId) repliesStatus.textContent = error.message;
+    } finally {
+      refreshReplies.disabled = false;
+      gmailSyncRunning = false;
+      const session = getSession();
+      if (updated && session?.user?.id === userId) {
+        await Promise.all([updateTrackingCounts(session), trackingVisible() ? loadTracking() : null]);
+      }
+    }
+  }
+
+  refreshReplies.addEventListener("click", () => syncGmailReplies(true));
+  document.addEventListener("visibilitychange", syncGmailRepliesAutomatically);
+  setInterval(syncGmailRepliesAutomatically, gmailSyncInterval);
+
+  gmailConnect.addEventListener("click", () => startGmailConnection(gmailConnect, true));
+  authorizeReplies.addEventListener("click", () => startGmailConnection(authorizeReplies, true));
+
+  async function startGmailConnection(button, readReplies) {
+    button.disabled = true;
+    const userId = getSession()?.user?.id;
+    try {
+      const verifier = gmailEncode(crypto.getRandomValues(new Uint8Array(32)));
+      const state = gmailEncode(crypto.getRandomValues(new Uint8Array(32)));
+      const challenge = gmailEncode(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
+      const result = await invokeEdgeFunction("gmail-web", { action: "start", challenge, state, readReplies });
+      if (getSession()?.user?.id !== userId) return;
+      const url = new URL(result.url);
+      if (url.origin !== "https://accounts.google.com" || url.pathname !== "/o/oauth2/v2/auth") throw new Error("Adresse Google inattendue.");
+      sessionStorage.setItem(gmailFlowKey, JSON.stringify({ verifier, state, userId, readReplies, fromTracking: button !== gmailConnect, startedAt: Date.now() }));
+      location.assign(url.href);
+    } catch (error) {
+      (button === gmailConnect ? gmailStatus : repliesStatus).textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  gmailDisconnect.addEventListener("click", async () => {
+    gmailDisconnect.disabled = true;
+    try {
+      await invokeEdgeFunction("gmail-web", { action: "disconnect" });
+      await loadGmail();
+    } catch (error) {
+      gmailStatus.textContent = error.message;
+    } finally {
+      gmailDisconnect.disabled = false;
+    }
+  });
+
+  async function finishGmailConnection() {
+    const url = new URL(location.href);
+    if (!url.searchParams.has("state") || !(url.searchParams.has("code") || url.searchParams.has("error"))) return;
+    let flow;
+    try { flow = JSON.parse(sessionStorage.getItem(gmailFlowKey) || "null"); }
+    catch { flow = null; }
+    sessionStorage.removeItem(gmailFlowKey);
+    history.replaceState(null, "", url.pathname);
+    showView(flow?.readReplies && flow?.fromTracking ? "tracking" : "settings", false);
+    try {
+      if (!flow || flow.state !== url.searchParams.get("state") || Date.now() - flow.startedAt > 10 * 60 * 1000 ||
+          !flow.userId || flow.userId !== getSession()?.user?.id) throw new Error("La demande de connexion Gmail a expiré. Réessayez.");
+      const oauthError = url.searchParams.get("error");
+      if (oauthError) {
+        const messages = new Map([
+          ["access_denied", "L’autorisation Gmail a été refusée. Relancez la connexion pour réessayer."],
+          ["temporarily_unavailable", "Google est temporairement indisponible. Réessayez dans quelques minutes."],
+          ["server_error", "Google n’a pas pu terminer la connexion. Réessayez dans quelques minutes."]
+        ]);
+        throw new Error(messages.get(oauthError) || "Google n’a pas pu autoriser Gmail. Relancez la connexion.");
+      }
+      await invokeEdgeFunction("gmail-web", { action: "exchange", code: url.searchParams.get("code"), verifier: flow.verifier, readReplies: flow.readReplies === true });
+      if (flow.readReplies && flow.fromTracking) await syncGmailReplies(true);
+      else await loadGmail();
+    } catch (error) {
+      await loadGmail();
+      (flow?.fromTracking ? repliesStatus : gmailStatus).textContent = error.message;
+    }
+  }
+
+  async function bootstrap() {
+    if (await finishPasswordRecovery()) return;
+    await finishMicrosoftConnection();
+    await ensureSession();
+    const signupConfirmation = await window.CP_SIGNUP.complete(getSession()?.user?.email || null);
+    if (signupConfirmation?.session) { profile = null; setSession(normalizeSession(signupConfirmation.session)); }
+    await ensureSession();
+    try { await establishActiveDeviceSession(false); }
+    catch (error) {
+      activeDeviceStatus.textContent = error.message;
+      activeDeviceStatus.hidden = false;
+    }
+    await touchMyProfileLogin();
+    renderAccount();
+    showView("dashboard", false);
+    if (!await finishOutlookConnection()) await finishGmailConnection();
+    syncGmailRepliesAutomatically();
+    const url = new URL(location.href);
+    const signupRequested = url.searchParams.has("inscription"), signinRequested = url.searchParams.has("connexion");
+    if (signupRequested || signinRequested) {
+      url.searchParams.delete("connexion"); url.searchParams.delete("inscription"); history.replaceState(null, "", url);
+      if (appShell.hidden) { setAuthMode(signupRequested ? "signup" : "signin"); dialog.showModal(); }
+    }
+    if (signupConfirmation?.error) {
+      if (appShell.hidden) { setAuthMode("signin"); loginMessage.textContent = signupConfirmation.error; if (!dialog.open) dialog.showModal(); }
+      // A confirmation link may be revisited after successful verification. Never show an error to an authenticated user.
+    }
+    try { await loadDashboard(); }
+    catch (error) {
+      document.querySelector("#account-label").textContent = error.message;
+    }
+    const billingResult = url.searchParams.get("billing");
+    if (["success", "cancelled", "returned"].includes(billingResult)) {
+      url.searchParams.delete("billing");
+      history.replaceState(null, "", url.pathname + url.search + url.hash);
+      if (billingResult === "success") document.querySelector("#premium-billing-status").textContent = "Paiement transmis. Votre formule sera activée après confirmation sécurisée par Stripe.";
+      else if (billingResult === "cancelled") document.querySelector("#premium-billing-status").textContent = "Paiement annulé. Aucun abonnement n’a été créé.";
+      const hasBillingRecord = await refreshPremiumBillingStatus();
+      if (billingResult === "success" && !hasBillingRecord) {
+        document.querySelector("#premium-billing-status").textContent = "Paiement transmis. L’accès Premium sera activé uniquement après réception et validation de l’événement Stripe.";
+      }
+    }
+  }
+
+  bootstrap();
+})();
