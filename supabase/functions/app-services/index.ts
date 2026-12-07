@@ -27,7 +27,11 @@ Deno.serve(async (req) => {
     const { action, payload } = await req.json();
 
     if (["active_session_claim", "active_session_check", "active_session_close"].includes(action)) {
-      const rolloutEnabled = Deno.env.get("SINGLE_DEVICE_SESSION_ENABLED") === "true";
+      // Keep session replacement explicitly disabled in this deployable bundle.
+      // Re-enable only in a separately reviewed rollout after the server RPCs
+      // and production migration state have been approved and verified.
+      const SINGLE_DEVICE_SESSION_ENABLED = false;
+      const rolloutEnabled = SINGLE_DEVICE_SESSION_ENABLED;
       const rolloutUsers = (Deno.env.get("SINGLE_DEVICE_SESSION_USER_IDS") ?? "")
         .split(",").map(value => value.trim()).filter(Boolean);
       const userEnabled = rolloutEnabled && (!rolloutUsers.length || rolloutUsers.includes(authResult.user.id));

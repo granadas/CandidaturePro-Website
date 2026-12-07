@@ -103,3 +103,9 @@ test("admin alert state requires an actual threshold or overrun signal", () => {
   assert.equal(context.geminiBudgetAlertState([{ enabled: true, budget_micro_usd: 1000000, remaining_micro_usd: 200000, threshold_alert: true }]).kind, "threshold");
   assert.equal(context.geminiBudgetAlertState([{ enabled: false, budget_micro_usd: 1000000, remaining_micro_usd: 0, overrun_alert: true }]).kind, "overrun");
 });
+
+test("app-services keeps single-device session activation explicitly off", async () => {
+  const source = readFileSync(new URL("../supabase/functions/app-services/index.ts", import.meta.url), "utf8");
+  assert.match(source, /const SINGLE_DEVICE_SESSION_ENABLED = false;/);
+  assert.doesNotMatch(source, /SINGLE_DEVICE_SESSION_ENABLED\s*=\s*Deno\.env\.get/);
+});
