@@ -94,6 +94,15 @@ test("new CV policy migration reconciles the production-like Premium template dr
 
   psql(["-f", new URL("../supabase/migrations/20261206232000_reconcile_premium_cv_template_policy.sql", import.meta.url).pathname]);
 
+  // Seed representative rows as the database owner so UPDATE policies are
+  // exercised against existing data; each role-scoped statement below rolls back.
+  psql(["-c", `
+    INSERT INTO public.web_cv_variants(id,user_id,fields) VALUES
+      ('premium-existing','30000000-0000-4000-8000-000000000001','{"template":"classic"}'),
+      ('free-existing','30000000-0000-4000-8000-000000000002','{"template":"classic"}'),
+      ('expired-existing','30000000-0000-4000-8000-000000000003','{"template":"classic"}')
+  `]);
+
   const templates = ["elegance", "prestige", "signature"];
   for (const [index, template] of templates.entries()) {
     psql(["-c", asUser("30000000-0000-4000-8000-000000000001",
@@ -105,6 +114,17 @@ test("new CV policy migration reconciles the production-like Premium template dr
     "INSERT INTO public.web_cv_variants(id,user_id,fields) VALUES ('free-signature','30000000-0000-4000-8000-000000000002','{\"template\":\"signature\"}')"));
   expectRlsDenied(asUser("30000000-0000-4000-8000-000000000003",
     "INSERT INTO public.web_cv_variants(id,user_id,fields) VALUES ('expired-elegance','30000000-0000-4000-8000-000000000003','{\"template\":\"elegance\"}')"));
+
+  const premiumUpdate = psql(["-c", asUser("30000000-0000-4000-8000-000000000001",
+    \`UPDATE public.web_cv_variants SET fields='{"template":"signature"}'::jsonb WHERE id='premium-existing'\`)]);
+  assert.match(premiumUpdate, /UPDATE 1/, "active Premium owners must be able to update to a Premium template");
+  expectRlsDenied(asUser("30000000-0000-4000-8000-000000000002",
+    \`UPDATE public.web_cv_variants SET fields='{"template":"signature"}'::jsonb WHERE id='free-existing'\`));
+  expectRlsDenied(asUser("30000000-0000-4000-8000-000000000003",
+    \`UPDATE public.web_cv_variants SET fields='{"template":"elegance"}'::jsonb WHERE id='expired-existing'\`));
+  const crossOwnerUpdate = psql(["-c", asUser("30000000-0000-4000-8000-000000000001",
+    "UPDATE public.web_cv_variants SET fields='{\"template\":\"signature\"}'::jsonb WHERE id='free-existing'")]);
+  assert.match(crossOwnerUpdate, /UPDATE 0/, "owners must not be able to update another user's CV");
 
   const finalPolicy = scalar(`SELECT bool_and(
       pg_get_expr(polwithcheck, polrelid) LIKE '%elegance%'
