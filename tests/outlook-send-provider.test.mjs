@@ -35,7 +35,7 @@ test("the Outlook Edge Function supports authenticated mail sending with Mail.Se
 
 
 test("the web app cache-busts the Outlook sender code and describes it accurately", () => {
-  assert.match(html, /app\.js\?v=20261204-gmail-manual-reply/);
+  assert.match(html, /app\.js\?v=20261207-company-search-freshness/);
   assert.match(html, /Au contrôle final, choisissez Gmail ou Outlook comme expéditeur/);
   assert.doesNotMatch(html, /Connecter Outlook ne le sélectionne pas comme expéditeur/);
 });
