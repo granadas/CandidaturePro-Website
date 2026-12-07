@@ -41,6 +41,11 @@ test("unknown cache age is disclosed and live results are labeled separately", (
   assert.match(companyFreshnessLabel({ freshnessSource: "live" }), /Source externe/);
 });
 
+test("company search asset cache key advances with the freshness behavior", () => {
+  const html = readFileSync(new URL("../app/index.html", import.meta.url), "utf8");
+  assert.match(html, /app\.js\?v=20261207-company-search-freshness/);
+});
+
 test("company search displays required Geoapify and OpenStreetMap attribution", () => {
   const html = readFileSync(new URL("../app/index.html", import.meta.url), "utf8");
   assert.match(html, /href="https:\/\/www\.geoapify\.com\/"[^>]*>Powered by Geoapify<\/a>/);
