@@ -993,10 +993,10 @@
 
   function companySearchFallbackNotice(errorMessage, resultCount) {
     const message = String(errorMessage || "Service temporairement indisponible.");
-    if (!/plafond mensuel global de 100 crédits API (?:est )?atteint/i.test(message)) return message;
+    if (!/plafond mensuel (?:global de 100 crédits API|du pool API)[\s\S]*atteint/i.test(message)) return message;
     return resultCount > 0
-      ? "Plafond des recherches externes atteint. Les résultats de la base restent affichés; ils pourront être complétés au prochain renouvellement mensuel du budget."
-      : "Plafond des recherches externes atteint et aucun résultat local pour ces critères. Réessayez après le prochain renouvellement mensuel du budget.";
+      ? "Plafond des recherches externes de cette catégorie atteint. Les résultats de la base restent affichés sans frais et pourront être complétés au prochain renouvellement mensuel du budget."
+      : "Plafond des recherches externes de cette catégorie atteint. Aucun résultat local n’est disponible pour ces critères; réessayez après le renouvellement mensuel du budget.";
   }
 
   function isSearchableCompany(company) {
@@ -2216,6 +2216,30 @@
     adminResults.prepend(warning);
   }
 
+  function geminiBudgetAlertState(rows) {
+    const state = Array.isArray(rows) ? rows[0] : null;
+    if (!state || typeof state.enabled !== "boolean" || !Number.isSafeInteger(Number(state.budget_micro_usd)) ||
+        !Number.isSafeInteger(Number(state.remaining_micro_usd))) return null;
+    if (state.overrun_alert === true) return { kind: "overrun", remaining: Number(state.remaining_micro_usd) };
+    if (state.threshold_alert === true) return { kind: "threshold", remaining: Number(state.remaining_micro_usd) };
+    return null;
+  }
+
+  function renderGeminiBudgetAlert(rows) {
+    const state = geminiBudgetAlertState(rows);
+    if (!state) return;
+    const warning = document.createElement("p");
+    warning.className = "admin-credit-alert";
+    warning.setAttribute("role", "alert");
+    const remaining = new Intl.NumberFormat("fr-CH", {
+      style: "currency", currency: "USD", maximumFractionDigits: 2
+    }).format(state.remaining / 1000000);
+    warning.textContent = state.kind === "overrun"
+      ? "Arrêt d’urgence Gemini : une réponse a dépassé sa réservation. Gemini reste désactivé. Budget restant affiché : " + remaining + "."
+      : "Alerte Gemini : au moins 80 % du budget mensuel est engagé. Budget restant : " + remaining + ".";
+    adminResults.prepend(warning);
+  }
+
   function appendUserActivity(card, row, current) {
     const actions = document.createElement("div");
     actions.className = "batch-actions";
@@ -2543,6 +2567,10 @@
             ]);
             if (current()) renderCreditAlert(providerStats, refreshStats);
           } catch { /* The normal credit breakdown stays available. */ }
+          try {
+            const geminiBudget = await supabaseRpc("admin_get_gemini_budget_status", {});
+            if (current()) renderGeminiBudgetAlert(geminiBudget);
+          } catch { /* Gemini alerts appear after the budget migration is approved and deployed. */ }
         }
         return;
       }

@@ -1,10 +1,10 @@
-# Gemini usage inventory and spend guard proposal
+# Gemini usage inventory and spend guard implementation
 
-Snapshot: 7 December 2026. This is a planning document only. It does not change billing, the CHF 14.99 Premium offer, provider limits, Supabase schema, or production behavior. No Gemini request was sent.
+Snapshot: 7 December 2026. A source-only guard and isolated tests are prepared in PR #230. They do not change billing, the CHF 14.99 Premium offer, provider limits, production schema, or production behavior. No Gemini request was sent and no production deployment occurred. The selected CHF budget is preconfigured in the candidate migration, while both database and Edge Function switches remain off.
 
 ## Production endpoints found
 
-All five active Edge Functions call the Gemini Developer API using `gemini-3.6-flash`. Their deployed implementations were inspected read-only. These deployed sources are not present in the repository's `supabase/functions` tree, so source control and production are not currently a complete reproducible record.
+All five active Edge Functions call the Gemini Developer API using `gemini-3.6-flash`. The deployed implementations were inspected read-only and recovered into this PR so code review can cover the shared guard before any coordinated deployment.
 
 | Edge Function | Use | Existing guard found | Risk |
 | --- | --- | --- | --- |
@@ -29,22 +29,44 @@ Google's published Gemini 3.6 Flash Standard pricing states $1.50 per million in
 
 The estimate shows variable cost under one input/output profile only. It is not a contractual budget or a hard cap. Actual cost requires input and output usage reporting per request, including any billed reasoning tokens.
 
-## Required guard design (not deployed)
+## Guard implementation (source only; not deployed)
+
+### Selected configuration
+
+- Global monthly ceiling: **CHF 10**, represented as **USD 8.50** with a deliberately conservative fixed conversion of USD 0.85/CHF (about 27% below the SNB-reported 4 December 2026 spot equivalent of USD 1.171/CHF). This factor is stored so an administrator can revise it explicitly; it is not a live exchange feed.
+- Premium monthly per-user ceiling: **CHF 1**, represented as **USD 0.85** on the same conversion. Free-tier Gemini spending is zero.
+- The threshold is 80% committed (20% remaining). New calls are blocked at the global or per-user ceiling. A measured overrun disables the shared DB switch and records an admin alert.
+- Gemini 3.6 Flash prices use the higher published Standard rates effective 1 January 2027: USD 1.50/million input and USD 7.50/million output tokens. Rates remain zero until an administrator configures the correct paid tier; this prevents accidental activation.
+- Both `GEMINI_AI_ENABLED` and the database `enabled` switch must be on. The migration defaults to `enabled=false`.
+
+UTF-8 request-body and output caps are per endpoint (plus a 30,000-byte database maximum):
+
+| Function | Input cap | Output cap |
+| --- | ---: | ---: |
+| `generate-motivation-letter` | 24,000 bytes | 1,200 tokens |
+| `generate-interview-prep` | 30,000 bytes | 1,800 tokens, retained for structured preparation |
+| `gemini-smart-reply` | 18,000 bytes | 600 tokens |
+| `generate-application-reply` | 24,000 bytes | 900 tokens |
+| `smart-reply` | 20,000 bytes | 1,200 tokens |
+
+Oversized prompts receive HTTP 413 before reservation or provider dispatch. Local company-search data is not affected.
 
 A safe implementation needs one server-side ledger shared by all five functions and all production instances.
 
-1. A global monthly monetary budget must be explicitly approved and configured before enforcement can be meaningful. No amount is chosen here. Do not infer it from the unrelated 100 search-unit cap.
-2. Before each provider request, atomically reserve its worst-case cost from a single monthly ledger. A database transaction/row lock or equivalent atomic compare-and-set must serialize concurrent requests. Reject before contacting Gemini if the reservation would cross the limit.
+1. The candidate migration stores the chosen CHF 10 ceiling converted at the conservative 0.85 USD/CHF factor. Do not infer this monetary budget from the unrelated 100 search-unit cap.
+2. Before each provider request, reserve estimated maximum cost in one transaction using a shared advisory lock. Reject before contacting Gemini if the reservation would cross the global or per-user limit.
 3. Bound both input size and `maxOutputTokens` on every endpoint. Estimate reservation from maximum billable input/output and the current published price schedule, including reasoning output where applicable. After the response, settle to observed usage metadata and release unused reservation. If usage metadata is absent, retain the conservative reservation.
-4. Use one shared kill switch, `GEMINI_AI_ENABLED=false`, read before reservation and before dispatch. When off, return a clear unavailable response and make zero provider requests. The switch must be wired into all five functions and have a tested admin-only operational path; it must not rely on per-instance cached state.
-5. At 20% of the approved budget remaining (80% consumed), emit one deduplicated admin alert for that budget period. Alert delivery must be observable and retry-safe. Do not send test or production emails as part of implementation; use the existing in-app/admin alert channel if available.
-6. Enforce plan-specific request limits atomically as an additional fairness control, not as a replacement for the global monetary ceiling.
-7. Put all five deployed function sources under version control and deploy the reviewed commit as one coordinated rollout. Until then, a partial deploy could leave an unmetered endpoint active.
-8. The schema/RPC portion must run only in an isolated PostgreSQL fixture until Supabase approves a production reconciliation path. Do not retry a refused production migration or broaden client roles.
+4. One `GEMINI_AI_ENABLED=false` environment gate and a database kill switch reject requests before provider dispatch. Five function sources now use the shared wrapper. The admin RPC path is source-only and requires the existing admin identity.
+5. At 20% of the configured budget remaining, the database inserts one deduplicated threshold alert per month. The app admin page surfaces its state; no email is sent.
+6. Plan-specific monthly monetary limits are reserved atomically alongside the global ceiling.
+7. All five function sources are now versioned together. They have not been deployed; rollout must be coordinated after the database reconciliation is authorized.
+8. The migration and SQL tests are candidates for an isolated PostgreSQL database only. Do not retry a refused production migration or broaden client roles.
 
 ## Test plan, mock provider only
 
-These cases are prepared for an isolated PostgreSQL/Edge Function harness and have not been represented as already run:
+The local simulated suite covers five-function integration, fail-closed defaults, caps, reservation accounting, expiry/error charging, idempotency, threshold-alert deduplication and emergency disable. The SQL integration suite is wired to the isolated GitHub Actions PostgreSQL workflow; it must pass there before rollout. No provider call is part of either suite.
+
+Remaining isolated test cases:
 
 - Start with budget remaining at one request's reservation and launch many concurrent requests across all five endpoints. Assert accepted reservations never make total reserved/settled cost exceed the configured cap.
 - Assert calls that cannot reserve are rejected before the mocked provider is invoked.
@@ -57,7 +79,7 @@ These cases are prepared for an isolated PostgreSQL/Edge Function harness and ha
 - Assert network/provider errors do not leak reservations indefinitely and retries cannot double-spend.
 - Assert no test uses a real Gemini key or calls a paid API.
 
-These tests depend on the approved budget amount and the schema/API design, and should be added to the SQL and function harness before any production deployment.
+The code can be tested with synthetic prices and budgets; production activation still depends on confirmed provider pricing, Swiss billing status, and Supabase's approved reconciliation route.
 
 ## Switzerland and data terms
 
@@ -66,11 +88,11 @@ Google's Gemini API Additional Terms state that API clients made available to us
 Sources:
 - [Gemini Developer API pricing](https://ai.google.dev/gemini-api/docs/pricing)
 - [Gemini API Additional Terms](https://ai.google.dev/gemini-api/terms)
+- [Swiss National Bank exchange rates](https://www.snb.ch/en/srv/current_interest_exchange_rates)
 
 ## Remaining blockers
 
-- An owner-approved monthly Gemini monetary ceiling.
 - Confirmation that the production Gemini Cloud project is associated with active billing (required for Swiss users).
-- The five deployed Edge Function sources must be brought under version control.
+- An administrator must configure the applicable paid-tier Gemini prices before activation; no billing was changed.
 - Supabase-approved reconciliation before the atomic database ledger or any related production SQL can be deployed.
-- Mock-only concurrency and kill-switch tests must pass before enabling metered Gemini traffic.
+- The updated SQL/type/browser CI must pass before rollout. No function is enabled until the DB guard is deployed and the owner explicitly activates it.

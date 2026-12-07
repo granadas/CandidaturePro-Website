@@ -55,6 +55,6 @@ test("company search displays required Geoapify and OpenStreetMap attribution", 
 test("a full external-credit budget retains local results and explains the fallback", () => {
   const limited = "Le plafond mensuel global de 100 crédits API est atteint.";
   assert.match(companySearchFallbackNotice(limited, 4), /résultats de la base restent affichés/);
-  assert.match(companySearchFallbackNotice(limited, 0), /aucun résultat local/);
+  assert.match(companySearchFallbackNotice(limited, 0), /aucun résultat local/i);
   assert.equal(companySearchFallbackNotice("Service indisponible.", 2), "Service indisponible.");
 });
