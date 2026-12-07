@@ -29,6 +29,42 @@ The application's 100-unit counter is a project-wide **request reservation budge
 - Serper's official Starter package is currently $50 for 50,000 queries ($1/1,000), excluding tax. At the repository's 100-unit monthly ceiling, the theoretical Serper-only ceiling is $0.10. Converted at the SNB's published USD/CHF rate of 0.8540 on 4 December 2026, this is approximately CHF 0.0854. This assumes every one of the 100 internal units is a Serper query; actual units also include Geoapify and job refreshes.
 - Geoapify Free can be used commercially within its daily quota/feature/rate limits and with required attribution. Do not buy a paid Geoapify tier for this plan.
 
+## Atomic ceiling, allocation, and usage scenarios
+
+The current production reservation functions for provider searches and automatic job refreshes both acquire the same transaction-scoped PostgreSQL advisory lock (`18374686473`). Each checks the sum of provider reservations and job-refresh units and refuses the reservation if the resulting total would exceed 100. The Edge Functions reserve before dispatching each paid provider request; the job-refresh loop uses its own reservation RPC under that same lock. The preliminary global-availability check is only an early rejection; the locked reservation is the authoritative concurrency guard.
+
+This establishes a serialized hard ceiling for requests routed through these reservation functions. Historical ledgers still show that the previous operating model exceeded the combined threshold: September 2026 recorded 51 provider units plus 100 refresh units (151 total), and November recorded 65 plus 38 (103 total). These are historical overruns; the current shared-lock implementation cross-checks both ledgers. December usage was zero at the time of the read-only check.
+
+There is no protected Premium reserve or separate free-user/background-refresh allocation today. Free users each have a per-account search limit, but the aggregate number of free accounts is not bounded by that rule. Automatic refreshes also draw from the same 100-unit ceiling. Therefore, the ceiling is concurrency-safe but does not guarantee that a Premium request can obtain an external unit after other traffic has consumed the budget. A strict tier-aware reserve requires an atomic database-side policy change; do not simulate one with a racy Edge Function pre-check or apply a blocked production migration.
+
+Illustration for fresh, non-cached company searches, using the usual two internal reservations per search (one geocoding, one Places request). Each cell is `demanded units / maximum share of demand within the 100-unit cap`. This excludes cache hits; logistics can require up to four additional Serper requests per search.
+
+| Premium subscribers | 1 search each | 5 searches each | 10 searches each |
+| ---: | ---: | ---: | ---: |
+| 1 | 2 / 100% | 10 / 100% | 20 / 100% |
+| 10 | 20 / 100% | 100 / 100% | 200 / 50% |
+| 50 | 100 / 100% | 500 / 20% | 1,000 / 10% |
+| 100 | 200 / 50% | 1,000 / 10% | 2,000 / 5% |
+
+If the observed 89% cache-hit proxy persisted, 1,000 searches would imply about 110 external misses; at two units each, 220 units would be required, so at most 45.5% of those misses fit under the cap. That illustrative mix would yield roughly 935/1,000 requests answered from cache or external calls, but the historical proxy is too small and incomplete to promise this rate.
+
+A safe future allocation to evaluate after Supabase approves reconciliation is: keep the hard cap at 100; prioritize Premium external requests over Free external discovery; cap background refreshes to a small explicit share (proposed starting point 10 units/month); let free external discovery use only unreserved remaining units; and allow unused reserves to be borrowed near month end through the same atomic ledger. Tune those shares from measured demand, not by changing the current cap or advertised plan.
+
+## Provider commercial and storage conditions
+
+- **Geoapify:** its [terms](https://www.geoapify.com/terms-and-conditions/) and [pricing FAQ](https://www.geoapify.com/pricing/) permit commercial Free-tier use within applicable daily quotas, rate limits, and feature limits. The terms require OpenStreetMap attribution for use of its services and Geoapify attribution on the Free plan. Its [official product information](https://www.geoapify.com/products-and-services/) says results may be cached, stored, and redistributed under its terms. The UI attribution is now in PR #224, but public deployment has not been confirmed.
+- **Serper:** its [Terms of Service](https://serper.dev/terms) describe API data as potentially containing third-party content. They prohibit misrepresenting source or removing attribution/legal notices, and say third-party material may require a separate license or other legal basis. The public terms do not provide an unambiguous blanket permission for persistent cross-user caching and redistribution of returned SERP content. Until written clarification, keep Serper results transient, retain their source links/notices, and do not make the SERP payload a durable shared cache.
+
+## Tests to run after approved Supabase reconciliation
+
+Use only the disposable PostgreSQL fixture and mocked provider calls; never contact paid API endpoints.
+
+1. **Concurrent global-cap boundary:** seed combined usage at 99, launch many parallel provider and refresh reservation calls, assert exactly one 1-unit reservation succeeds and the combined ledger ends at 100. Repeat from 95 with mixed 1-, 2-, and 6-unit requests; assert every accepted reservation keeps the total at or below 100. Verify rejected calls dispatch zero mocked provider requests.
+2. **Premium/free/refresh priority:** once a tier-aware rule is approved, saturate the background and Free allocations, then assert a Premium request can still reserve from its protected pool. Assert unused-pool borrowing follows the approved policy and remains under the same lock.
+3. **Shared cache and single-flight:** from two independent Edge Function instances, issue identical normalized sector/city/radius misses; assert one mocked provider fetch, one durable cache write, and identical results to both callers. Check case/whitespace normalization, retries, expiration/reclaim of a stale lease, and behavior when the writer fails.
+4. **Permission and idempotency regression:** assert `anon` and `authenticated` cannot invoke the writer/lease RPC, `service_role` can, duplicate writes do not duplicate entries, and the existing record survives a failed refresh.
+5. **Local fallback and freshness:** mock a full global budget and assert cached results return with freshness metadata, while an uncached query returns a clear no-local-result message without any provider request.
+
 ## Contribution model for Premium
 
 Assumptions: every subscriber pays CHF 14.99 once monthly; all use a Swiss card; no refunds, chargebacks, FX, VAT, taxes, hosting, support, or other fixed costs. Stripe's published Swiss-card processing price is 2.9% + CHF 0.30. Stripe Billing pay-as-you-go is 0.7% of Billing volume. The shared Serper ceiling is counted once for the whole service, not once per subscriber.
