@@ -141,5 +141,5 @@ test("Gemini shared budget RPCs are atomic and service-only in an isolated Postg
   const firstInNewMonth = JSON.parse(serviceCall(`SELECT public.reserve_gemini_usage('40000000-0000-0000-0004-000000000002', '${userIds[1]}', 100, 10)`));
   assert.equal(firstInNewMonth.allowed, true, "previous-month spend must not consume the new month's budget");
   assert.equal(psql(["-c", `SELECT count(*)::text || '|' || sum(settled_micro_usd)::text
-    FROM private.gemini_budget_reservations WHERE month_start = date_trunc('month', now())::date`]), "1|210");
+    FROM private.gemini_budget_reservations WHERE month_start = date_trunc('month', timezone('UTC', now()))::date`]), "1|210");
 });
