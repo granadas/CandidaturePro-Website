@@ -993,7 +993,7 @@
 
   function companySearchFallbackNotice(errorMessage, resultCount) {
     const message = String(errorMessage || "Service temporairement indisponible.");
-    if (!/plafond mensuel global de 100 crédits API atteint/i.test(message)) return message;
+    if (!/plafond mensuel global de 100 crédits API (?:est )?atteint/i.test(message)) return message;
     return resultCount > 0
       ? "Plafond des recherches externes atteint. Les résultats de la base restent affichés; ils pourront être complétés au prochain renouvellement mensuel du budget."
       : "Plafond des recherches externes atteint et aucun résultat local pour ces critères. Réessayez après le prochain renouvellement mensuel du budget.";
