@@ -115,7 +115,9 @@ function json(body: unknown, status: number) {
   });
 }
 
-async function requireAuthenticatedUser(auth: string) {
+async function requireAuthenticatedUser(auth: string): Promise<
+  { ok: true; user: Record<string, unknown> } | { ok: false; response: Response }
+> {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 
