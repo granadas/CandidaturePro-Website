@@ -1,6 +1,7 @@
 type GeminiContext = {
   authorization: string;
   userId?: string;
+  maxInputBytes: number;
 };
 
 const DENIED_MESSAGE = "Le service IA est temporairement désactivé ou a atteint son budget.";
@@ -8,6 +9,13 @@ const DENIED_MESSAGE = "Le service IA est temporairement désactivé ou a attein
 function unavailable(status = 503) {
   return new Response(JSON.stringify({ error: { message: DENIED_MESSAGE } }), {
     status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function inputTooLarge() {
+  return new Response(JSON.stringify({ error: { message: "Votre contenu dépasse la limite de taille pour cette fonction IA." } }), {
+    status: 413,
     headers: { "Content-Type": "application/json" },
   });
 }
@@ -68,6 +76,8 @@ export async function budgetedGeminiFetch(
   }
   const outputTokens = Number((payload.generationConfig as Record<string, unknown> | undefined)?.maxOutputTokens);
   const inputBytes = new TextEncoder().encode(init.body).length;
+  if (!Number.isSafeInteger(context.maxInputBytes) || context.maxInputBytes < 1) return unavailable();
+  if (Number.isSafeInteger(inputBytes) && inputBytes > context.maxInputBytes) return inputTooLarge();
   if (!Number.isSafeInteger(inputBytes) || inputBytes < 1 || !Number.isSafeInteger(outputTokens) || outputTokens < 1) {
     return unavailable(400);
   }

@@ -1,26 +1,24 @@
 # Atomic Premium priority for the 100-unit API budget
 
-Preparation only: no production change and no change to the existing global ceiling of 100 units.
+Candidate allocation selected by the owner: 70 Premium units and 30 units shared by Free users and automatic refreshes. The overall 100-unit ceiling is unchanged. This design is source-only until Supabase approves the migration path.
 
 ## Allocation rule
 
-Use one transactional reservation ledger for all credit-consuming API work. Every reservation must acquire the same database lock, check `global_used + request_cost <= 100`, and record an idempotency key before the provider call. Settlement releases unused reserved units; uncertain provider outcomes retain the full reservation until reconciled.
+Use the existing shared PostgreSQL transaction lock for all paid provider requests and refresh jobs. Premium provider calls can reserve only from the Premium bucket, capped at 70. Free provider calls and automatic refreshes share the other bucket, capped together at 30. All reservations also check the unchanged global ceiling of 100 under the same lock.
 
-Add a configurable `premium_reserved_units` parameter only after approval. Premium requests may consume the shared pool, including the protected reserve. Free-user requests and automatic refreshes must pass `global_used + request_cost <= 100 - premium_reserved_units`, except when a separately approved policy allows them to borrow currently idle reserve. If borrowing is enabled, borrowed units cannot be treated as guaranteed availability for Premium. Keep unused capacity available for later periods; do not carry it as extra budget across the 100-unit global ceiling.
+There is no borrowing in either direction. A filled pool blocks that category even if units in the other bucket remain unused. Free users and refresh jobs can never spend Premium's 70 units. Existing usage rows default to the shared bucket conservatively, so a migration cannot restore already-spent capacity.
 
-For safety, the default reserve is unset/zero and lower-priority borrowing is disabled until an owner selects both values. This does not promise guaranteed Premium capacity until an actual reserve is selected and enforced by an authorized atomic database change.
+The app first checks local and reusable company data without consuming external API units. It then offers an explicit external completion; if the applicable pool is exhausted, it leaves local results visible and explains that external results can be refreshed after the monthly reset. Local search remains unlimited and independent of these buckets.
 
 ## Isolated test cases
 
 - Concurrent requests across Premium, Free, and automatic jobs never reserve more than 100 units.
 - Free and automatic requests cannot consume the configured protected reserve.
 - Premium can consume the protected reserve and remaining shared capacity.
-- A reservation cannot be counted twice after retry; settlement and expiry are idempotent.
-- Unused reservations return to the available pool only after a confirmed provider outcome; uncertain outcomes remain charged conservatively.
+- Automatic refresh units and Free requests contend for the same 30-unit bucket.
+- Concurrent calls cannot reserve more than either bucket or the total 100-unit limit.
+- An exhausted pool returns a limit response while the local-data path remains available.
+- New calendar months begin with fresh bucket counts; prior-month rows stay historical and do not consume the new month's allowance.
 - Rejected requests do not call the mocked provider.
-- With borrowing disabled, an idle Premium reserve remains unavailable to lower-priority callers.
-- With borrowing enabled, tests explicitly demonstrate that Premium availability is not guaranteed after borrowing.
 
-## Decision needed
-
-Choose the number of the 100 existing units to reserve for Premium and whether idle reserved units may be borrowed by Free users or automatic refreshes. Until then, preserve current behavior and do not claim a guaranteed Premium share.
+The SQL implementation and concurrency tests are included in PR #230. It has not been applied in production. A future allocation change would need a new explicit decision and authorized migration.

@@ -83,16 +83,22 @@ Certifications: ${data.cv?.certifications ?? ""}
           },
         }),
       },
-      { authorization: auth });
+      { authorization: auth, maxInputBytes: 30000 });
 
     const responseText = await response.text();
 
     if (!response.ok) {
+      if (response.status === 413) {
+        return Response.json({ message: "Le contenu de votre CV ou de l’offre dépasse la limite de taille pour cette préparation." }, { status: 413 });
+      }
+      if (response.status === 429) {
+        return Response.json({ message: "Le budget mensuel du service IA est atteint." }, { status: 429 });
+      }
       console.error(responseText);
 
       return Response.json(
         { message: "Gemini n'a pas pu préparer l'entretien." },
-        { status: 502 },
+        { status: response.status === 503 ? 503 : 502 },
       );
     }
 

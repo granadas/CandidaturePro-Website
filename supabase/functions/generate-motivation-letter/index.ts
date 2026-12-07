@@ -334,12 +334,18 @@ generationConfig: {
 },
           }),
         },
-        { authorization: authorization });
+        { authorization: authorization, maxInputBytes: 24000 });
 
     const geminiText =
       await geminiResponse.text();
 
     if (!geminiResponse.ok) {
+      if (geminiResponse.status === 413) {
+        return json({ message: "Votre CV ou votre offre dépasse la limite de taille pour cette génération." }, 413);
+      }
+      if (geminiResponse.status === 429) {
+        return json({ message: "Le budget mensuel du service IA est atteint." }, 429);
+      }
       console.error(
         "Gemini error:",
         geminiResponse.status,
@@ -351,7 +357,7 @@ generationConfig: {
           message:
             "Le moteur Gemini n'a pas pu générer la lettre.",
         },
-        502
+        geminiResponse.status === 503 ? 503 : 502
       );
     }
 

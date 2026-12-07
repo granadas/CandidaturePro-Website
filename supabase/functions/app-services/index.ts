@@ -60,8 +60,8 @@ Deno.serve(async (req) => {
         return json({ message: "Service de recherche non configuré." }, 500);
       }
 
-      if (!await globalApiCreditAvailable()) {
-        return json({ message: "Le plafond mensuel global de 100 crédits API est atteint." }, 429);
+      if (!await providerApiCreditAvailable(authResult.user.id)) {
+        return json({ message: "Plafond mensuel du pool API de cette catégorie atteint. Les recherches dans la base locale restent disponibles sans frais." }, 429);
       }
       // The monthly limit is enforced server-side. A modified browser or
       // desktop client cannot bypass it by calling this function directly.
@@ -91,8 +91,8 @@ Deno.serve(async (req) => {
         return json({ message: "Service de recherche non configuré." }, 500);
       }
 
-      if (!await globalApiCreditAvailable()) {
-        return json({ message: "Le plafond mensuel global de 100 crédits API est atteint." }, 429);
+      if (!await providerApiCreditAvailable(authResult.user.id)) {
+        return json({ message: "Plafond mensuel du pool API de cette catégorie atteint. Les recherches dans la base locale restent disponibles sans frais." }, 429);
       }
       // Every paid internet lookup shares the same monthly allowance as the
       // initial company search. Free accounts get three total, not three per
@@ -112,12 +112,13 @@ Deno.serve(async (req) => {
 
   } catch (e) {
     console.error(e);
-    const message = e instanceof Error && e.message === "GLOBAL_CREDIT_LIMIT"
-      ? "Le plafond mensuel global de 100 crédits API est atteint."
+    const isCreditLimit = e instanceof Error && e.message === "GLOBAL_CREDIT_LIMIT";
+    const message = isCreditLimit
+      ? "Plafond mensuel du pool API de cette catégorie atteint. Les recherches dans la base locale restent disponibles sans frais."
       : e instanceof Error && e.message.startsWith("job_search:")
         ? e.message.substring("job_search:".length)
         : "Service temporairement indisponible.";
-    return json({ message }, 500);
+    return json({ message }, isCreditLimit ? 429 : 500);
   }
 });
 
@@ -1020,8 +1021,8 @@ async function callCreditRpc(name: string, body: Record<string, unknown> = {}) {
   return response.json();
 }
 
-async function globalApiCreditAvailable(): Promise<boolean> {
-  const result = await callCreditRpc("global_api_credit_available");
+async function providerApiCreditAvailable(userId: string): Promise<boolean> {
+  const result = await callCreditRpc("provider_api_credit_available", { p_user_id: userId });
   return result === true;
 }
 

@@ -79,7 +79,7 @@ Rédige maintenant la réponse proposée.`;
           },
         }),
       },
-      { authorization: auth });
+      { authorization: auth, maxInputBytes: 20000 });
 
     const data = await r.json();
     if (!r.ok) return json({ message: data?.error?.message || `Gemini HTTP ${r.status}` }, r.status);

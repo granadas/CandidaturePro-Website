@@ -347,7 +347,7 @@ Rédige maintenant la réponse proposée.`;
               },
             }),
         },
-        { authorization: authHeader });
+        { authorization: authHeader, maxInputBytes: 18000 });
 
     const geminiData =
       await geminiResponse.json();

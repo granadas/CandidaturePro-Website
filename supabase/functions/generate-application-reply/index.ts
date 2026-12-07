@@ -83,16 +83,22 @@ ${data.replyBody ?? ""}
           },
         }),
       },
-      { authorization: auth });
+      { authorization: auth, maxInputBytes: 24000 });
 
     const responseText = await response.text();
 
     if (!response.ok) {
+      if (response.status === 413) {
+        return Response.json({ message: "Le message ou le dossier dépasse la limite de taille pour cette réponse." }, { status: 413 });
+      }
+      if (response.status === 429) {
+        return Response.json({ message: "Le budget mensuel du service IA est atteint." }, { status: 429 });
+      }
       console.error(responseText);
 
       return Response.json(
         { message: "Gemini n'a pas pu générer la réponse." },
-        { status: 502 },
+        { status: response.status === 503 ? 503 : 502 },
       );
     }
 

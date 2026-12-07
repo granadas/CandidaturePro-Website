@@ -44,3 +44,4 @@ jobs:
           node --test tests/active-session-postgres.test.mjs
           node --test tests/stripe-billing-postgres.test.mjs
           node --test tests/gemini-budget-guard.test.mjs tests/gemini-budget-postgres.test.mjs
+          node --test tests/premium-api-credit-priority-postgres.test.mjs

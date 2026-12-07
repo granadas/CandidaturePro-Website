@@ -19,27 +19,34 @@ test("all five deployed Gemini functions use the shared fail-closed wrapper", ()
     assert.doesNotMatch(source, /await fetch\([\s\S]{0,800}generativelanguage\.googleapis\.com/);
   }
   assert.ok(helper.includes('Deno.env.get("GEMINI_AI_ENABLED") !== "true"'));
+  assert.match(helper, /inputTooLarge\(\)[\s\S]*status: 413/);
   assert.match(helper, /reserve_gemini_usage/);
   assert.match(helper, /settle_gemini_usage/);
 });
 
 test("every Gemini call is bounded and smart-reply no longer escalates output tokens on retry", () => {
   const expectedCaps = [1200, 1800, 600, 900, 1200];
+  const expectedInputCaps = [24000, 30000, 18000, 24000, 20000];
   functions.forEach((source, index) => {
     assert.match(source, new RegExp(`maxOutputTokens:\\s*${expectedCaps[index]}\\b`));
+    assert.match(source, new RegExp(`maxInputBytes:\\s*${expectedInputCaps[index]}\\b`));
   });
   assert.doesNotMatch(functions.at(-1), /maxOutputTokens:\s*attempt\s*===/);
-  assert.match(migration, /max_input_bytes integer NOT NULL DEFAULT 0/);
-  assert.match(migration, /max_output_tokens integer NOT NULL DEFAULT 0/);
+  assert.match(migration, /max_input_bytes integer NOT NULL DEFAULT 30000/);
+  assert.match(migration, /max_output_tokens integer NOT NULL DEFAULT 1800/);
 });
 
-test("Gemini budgets and free-user limits default to zero with the kill switch off", () => {
+test("Gemini budget is preconfigured from CHF conservatively but stays disabled", () => {
   assert.match(migration, /enabled boolean NOT NULL DEFAULT false/);
-  assert.match(migration, /monthly_budget_micro_usd bigint NOT NULL DEFAULT 0/);
+  assert.match(migration, /monthly_budget_micro_usd bigint NOT NULL DEFAULT 8500000/);
+  assert.match(migration, /monthly_budget_micro_chf bigint NOT NULL DEFAULT 10000000/);
+  assert.match(migration, /premium_user_monthly_micro_chf bigint NOT NULL DEFAULT 1000000/);
+  assert.match(migration, /usd_per_chf_micro bigint NOT NULL DEFAULT 850000/);
   assert.match(migration, /free_user_monthly_micro_usd bigint NOT NULL DEFAULT 0/);
-  assert.match(migration, /premium_user_monthly_micro_usd bigint NOT NULL DEFAULT 0/);
+  assert.match(migration, /premium_user_monthly_micro_usd bigint NOT NULL DEFAULT 850000/);
   assert.match(migration, /input_price_micro_usd_per_million bigint NOT NULL DEFAULT 0/);
   assert.match(migration, /output_price_micro_usd_per_million bigint NOT NULL DEFAULT 0/);
+  assert.match(migration, /alert_threshold_percent integer NOT NULL DEFAULT 80/);
 });
 
 test("only service_role can reserve and settle; admins alone can configure, toggle, and view alerts", () => {
@@ -108,4 +115,17 @@ test("app-services keeps single-device session activation explicitly off", async
   const source = readFileSync(new URL("../supabase/functions/app-services/index.ts", import.meta.url), "utf8");
   assert.match(source, /const SINGLE_DEVICE_SESSION_ENABLED = false;/);
   assert.doesNotMatch(source, /SINGLE_DEVICE_SESSION_ENABLED\s*=\s*Deno\.env\.get/);
+});
+
+test("local company search remains available before any external API call", () => {
+  const searchStart = app.indexOf("async function searchCompanies");
+  const search = app.slice(searchStart, searchStart + 6500);
+  assert.ok(search.indexOf('supabaseRpc("get_cached_company_search"') < search.indexOf('invokeEdgeFunction("app-services"'));
+  assert.match(app, /Plafond des recherches externes de cette catégorie atteint[\s\S]*base restent affichés sans frais/);
+  const edge = readFileSync(new URL("../supabase/functions/app-services/index.ts", import.meta.url), "utf8");
+  assert.match(edge, /isCreditLimit \? 429 : 500/);
+  const searchAction = edge.slice(edge.indexOf('if (action === "company_search")'), edge.indexOf('if (action === "job_search")'));
+  assert.ok(searchAction.indexOf("providerApiCreditAvailable") < searchAction.indexOf("consumeCompanySearchQuota"),
+    "a known exhausted provider bucket should not consume the user's monthly search quota");
+  assert.match(edge, /provider_api_credit_available/);
 });

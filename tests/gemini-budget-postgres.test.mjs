@@ -27,7 +27,7 @@ function serviceCall(sql) {
 
 function setBudget(premiumLimit = 1000, monthlyLimit = 1000) {
   psql(["-c", `SET request.jwt.claim.sub = '${adminId}';
-    SELECT public.admin_configure_gemini_budget(${monthlyLimit}, 0, ${premiumLimit}, 1000000, 1000000, 1000, 100, 2);
+    SELECT public.admin_configure_gemini_budget(${monthlyLimit}, ${premiumLimit}, 1000000, 0, 1000000, 1000000, 1000, 100, 2);
     SELECT public.admin_set_gemini_ai_enabled(true);`]);
 }
 
@@ -67,6 +67,12 @@ test("Gemini shared budget RPCs are atomic and service-only in an isolated Postg
 
   const migration = new URL("../supabase/migrations/20261207090000_gemini_shared_budget_guard.sql", import.meta.url).pathname;
   psql(["-f", migration]);
+  assert.equal(psql(["-c", `SELECT enabled::text || '|' || monthly_budget_micro_usd::text || '|' ||
+    monthly_budget_micro_chf::text || '|' || premium_user_monthly_micro_usd::text || '|' ||
+    premium_user_monthly_micro_chf::text || '|' || usd_per_chf_micro::text || '|' ||
+    alert_threshold_percent::text FROM private.gemini_budget_config WHERE singleton`]),
+    "false|8500000|10000000|850000|1000000|850000|80",
+    "10 CHF is conservatively preconfigured at USD 0.85/CHF, with Gemini disabled and a 20%-remaining alert");
   resetLedger();
   psql(["-c", `UPDATE private.gemini_budget_config SET enabled = false, monthly_budget_micro_usd = 0,
     free_user_monthly_micro_usd = 0, premium_user_monthly_micro_usd = 0,
@@ -122,4 +128,18 @@ test("Gemini shared budget RPCs are atomic and service-only in an isolated Postg
   const finalStatus = psql(["-c", `SET request.jwt.claim.sub = '${adminId}';
     SELECT threshold_alert || '|' || overrun_alert FROM public.admin_get_gemini_budget_status()`]);
   assert.equal(finalStatus, "true|true");
+
+  resetLedger();
+  setBudget(420, 210);
+  const priorMonthId = "40000000-0000-0000-0004-000000000001";
+  psql(["-c", `INSERT INTO private.gemini_budget_reservations(
+      reservation_id, month_start, user_id, estimated_micro_usd, settled_micro_usd, status,
+      input_price_micro_usd_per_million, output_price_micro_usd_per_million,
+      input_token_safety_multiplier, expires_at, settled_at, outcome
+    ) VALUES ('${priorMonthId}', date_trunc('month', now() - interval '1 month')::date,
+      '${userIds[0]}', 210, 210, 'settled', 1000000, 1000000, 2, now(), now(), 'settled_usage')`]);
+  const firstInNewMonth = JSON.parse(serviceCall(`SELECT public.reserve_gemini_usage('40000000-0000-0000-0004-000000000002', '${userIds[1]}', 100, 10)`));
+  assert.equal(firstInNewMonth.allowed, true, "previous-month spend must not consume the new month's budget");
+  assert.equal(psql(["-c", `SELECT count(*)::text || '|' || sum(settled_micro_usd)::text
+    FROM private.gemini_budget_reservations WHERE month_start = date_trunc('month', now())::date`]), "1|210");
 });

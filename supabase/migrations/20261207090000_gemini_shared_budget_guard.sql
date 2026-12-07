@@ -7,13 +7,16 @@ GRANT USAGE ON SCHEMA private TO service_role;
 CREATE TABLE IF NOT EXISTS private.gemini_budget_config (
   singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
   enabled boolean NOT NULL DEFAULT false,
-  monthly_budget_micro_usd bigint NOT NULL DEFAULT 0 CHECK (monthly_budget_micro_usd >= 0),
+  monthly_budget_micro_usd bigint NOT NULL DEFAULT 8500000 CHECK (monthly_budget_micro_usd >= 0),
+  monthly_budget_micro_chf bigint NOT NULL DEFAULT 10000000 CHECK (monthly_budget_micro_chf >= 0),
+  premium_user_monthly_micro_chf bigint NOT NULL DEFAULT 1000000 CHECK (premium_user_monthly_micro_chf >= 0),
+  usd_per_chf_micro bigint NOT NULL DEFAULT 850000 CHECK (usd_per_chf_micro > 0),
   free_user_monthly_micro_usd bigint NOT NULL DEFAULT 0 CHECK (free_user_monthly_micro_usd >= 0),
-  premium_user_monthly_micro_usd bigint NOT NULL DEFAULT 0 CHECK (premium_user_monthly_micro_usd >= 0),
+  premium_user_monthly_micro_usd bigint NOT NULL DEFAULT 850000 CHECK (premium_user_monthly_micro_usd >= 0),
   input_price_micro_usd_per_million bigint NOT NULL DEFAULT 0 CHECK (input_price_micro_usd_per_million >= 0),
   output_price_micro_usd_per_million bigint NOT NULL DEFAULT 0 CHECK (output_price_micro_usd_per_million >= 0),
-  max_input_bytes integer NOT NULL DEFAULT 0 CHECK (max_input_bytes >= 0),
-  max_output_tokens integer NOT NULL DEFAULT 0 CHECK (max_output_tokens >= 0),
+  max_input_bytes integer NOT NULL DEFAULT 30000 CHECK (max_input_bytes >= 0),
+  max_output_tokens integer NOT NULL DEFAULT 1800 CHECK (max_output_tokens >= 0),
   input_token_safety_multiplier integer NOT NULL DEFAULT 2 CHECK (input_token_safety_multiplier BETWEEN 1 AND 4),
   alert_threshold_percent integer NOT NULL DEFAULT 80 CHECK (alert_threshold_percent BETWEEN 1 AND 99),
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -66,9 +69,10 @@ REVOKE ALL ON FUNCTION private.gemini_budget_admin_authorized() FROM PUBLIC, ano
 GRANT EXECUTE ON FUNCTION private.gemini_budget_admin_authorized() TO service_role;
 
 CREATE OR REPLACE FUNCTION public.admin_configure_gemini_budget(
-  p_monthly_budget_micro_usd bigint,
+  p_monthly_budget_micro_chf bigint,
+  p_premium_user_monthly_micro_chf bigint,
+  p_usd_per_chf_micro bigint,
   p_free_user_monthly_micro_usd bigint,
-  p_premium_user_monthly_micro_usd bigint,
   p_input_price_micro_usd_per_million bigint,
   p_output_price_micro_usd_per_million bigint,
   p_max_input_bytes integer,
@@ -81,7 +85,8 @@ SET search_path = private, public, auth, pg_temp
 AS $$
 BEGIN
   IF NOT private.gemini_budget_admin_authorized() THEN RAISE EXCEPTION 'Accès administrateur requis'; END IF;
-  IF p_monthly_budget_micro_usd < 0 OR p_free_user_monthly_micro_usd < 0 OR p_premium_user_monthly_micro_usd < 0 OR
+  IF p_monthly_budget_micro_chf < 0 OR p_premium_user_monthly_micro_chf < 0 OR p_usd_per_chf_micro <= 0 OR
+     p_free_user_monthly_micro_usd < 0 OR
      p_input_price_micro_usd_per_million < 0 OR p_output_price_micro_usd_per_million < 0 OR
      p_max_input_bytes < 0 OR p_max_output_tokens < 0 OR
      p_input_token_safety_multiplier NOT BETWEEN 1 AND 4 THEN
@@ -90,9 +95,12 @@ BEGIN
 
   PERFORM pg_advisory_xact_lock(18374686474);
   UPDATE private.gemini_budget_config SET
-    monthly_budget_micro_usd = p_monthly_budget_micro_usd,
+    monthly_budget_micro_chf = p_monthly_budget_micro_chf,
+    premium_user_monthly_micro_chf = p_premium_user_monthly_micro_chf,
+    usd_per_chf_micro = p_usd_per_chf_micro,
+    monthly_budget_micro_usd = floor((p_monthly_budget_micro_chf::numeric * p_usd_per_chf_micro) / 1000000)::bigint,
     free_user_monthly_micro_usd = p_free_user_monthly_micro_usd,
-    premium_user_monthly_micro_usd = p_premium_user_monthly_micro_usd,
+    premium_user_monthly_micro_usd = floor((p_premium_user_monthly_micro_chf::numeric * p_usd_per_chf_micro) / 1000000)::bigint,
     input_price_micro_usd_per_million = p_input_price_micro_usd_per_million,
     output_price_micro_usd_per_million = p_output_price_micro_usd_per_million,
     max_input_bytes = p_max_input_bytes,
@@ -294,12 +302,12 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.admin_configure_gemini_budget(bigint,bigint,bigint,bigint,bigint,integer,integer,integer) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.admin_configure_gemini_budget(bigint,bigint,bigint,bigint,bigint,bigint,integer,integer,integer) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.admin_set_gemini_ai_enabled(boolean) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.admin_get_gemini_budget_status() FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.reserve_gemini_usage(uuid,uuid,integer,integer) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.settle_gemini_usage(uuid,integer,integer,boolean) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.admin_configure_gemini_budget(bigint,bigint,bigint,bigint,bigint,integer,integer,integer) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.admin_configure_gemini_budget(bigint,bigint,bigint,bigint,bigint,bigint,integer,integer,integer) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.admin_set_gemini_ai_enabled(boolean) TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.admin_get_gemini_budget_status() TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.reserve_gemini_usage(uuid,uuid,integer,integer) TO service_role;
