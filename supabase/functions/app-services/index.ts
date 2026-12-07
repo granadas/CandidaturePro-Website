@@ -444,7 +444,13 @@ function nonDirectoryWebsite(value: unknown) {
 }
 
 function filterSharedCacheEligibleCompanies(companies: any[]) {
-  return companies.filter((company) => company?.dataProvenance === "geoapify");
+  return companies
+    .filter((company) => company?.dataProvenance === "geoapify")
+    .map((company) => {
+      const cacheEntry = { ...company };
+      delete cacheEntry.dataProvenance;
+      return cacheEntry;
+    });
 }
 
 async function companySearch(p: any, key: string, webKey: string, userId: string) {
@@ -728,7 +734,7 @@ async function companySearch(p: any, key: string, webKey: string, userId: string
         p_sector: sector,
         p_city: city,
         p_radius: String(radiusKm),
-        p_companies: cacheableCompanies.map(({ dataProvenance: _origin, ...company }) => company),
+        p_companies: cacheableCompanies,
         p_center: searchResults.center
       });
     } catch (error) {
