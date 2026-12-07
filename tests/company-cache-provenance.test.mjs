@@ -14,21 +14,22 @@ const filterSharedCacheEligibleCompanies = vm.runInNewContext(
   source.slice(start, end) + "; filterSharedCacheEligibleCompanies"
 );
 
-test("only Geoapify candidates can enter the shared company cache", () => {
+test("only Geoapify candidates enter the shared cache and origin metadata is stripped", () => {
   const eligible = filterSharedCacheEligibleCompanies([
-    { name: "Geo company" },
+    { name: "Geo company", dataProvenance: "geoapify" },
     { name: "Serper Places result", dataProvenance: "serper" },
     { name: "Serper web result", dataProvenance: "serper" },
     { name: "Unmarked candidate" }
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(eligible)), [
-    { name: "Geo company", dataProvenance: "geoapify" }
+    { name: "Geo company" }
   ]);
 });
 
 test("provider provenance is attached and the shared RPC receives filtered results", () => {
   assert.match(source, /dataProvenance:\s*"geoapify"/);
   assert.match(source, /dataProvenance:\s*"serper"/);
-  assert.match(source, /p_companies:\s*cacheableCompanies\.map/);
+  assert.match(source, /p_companies:\s*cacheableCompanies\b/);
+  assert.doesNotMatch(source, /p_companies:\s*searchResults\.companies/);
   assert.match(source, /filterSharedCacheEligibleCompanies\(searchResults\.companies\)/);
 });
