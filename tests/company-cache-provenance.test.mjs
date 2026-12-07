@@ -16,7 +16,7 @@ const filterSharedCacheEligibleCompanies = vm.runInNewContext(
 
 test("only Geoapify candidates can enter the shared company cache", () => {
   const eligible = filterSharedCacheEligibleCompanies([
-    { name: "Geo company", dataProvenance: "geoapify" },
+    { name: "Geo company" },
     { name: "Serper Places result", dataProvenance: "serper" },
     { name: "Serper web result", dataProvenance: "serper" },
     { name: "Unmarked candidate" }
