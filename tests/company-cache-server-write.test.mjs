@@ -11,7 +11,7 @@ const followupMigration = readFileSync(new URL("../supabase/migrations/202612051
 
 test("shared company cache writes happen in app-services with service_role credentials", () => {
   assert.match(edge, /await callCreditRpc\("remember_geocoded_company_search"/);
-  assert.match(edge, /p_companies:\s*searchResults\.companies/);
+  assert.match(edge, /p_companies:\s*cacheableCompanies/);
   assert.ok(edge.includes("apikey: serviceRoleKey,"));
   assert.ok(edge.includes("Authorization: `Bearer ${serviceRoleKey}`"));
   assert.doesNotMatch(app, /remember_geocoded_company_search/);
@@ -69,7 +69,7 @@ test("cache-writer migrations preserve service access and revoke user access in 
 });
 
 test("a cache write failure cannot discard successful company search results", () => {
-  const writeStart = edge.indexOf('if (searchResults.companies.length) {');
+  const writeStart = edge.indexOf('if (cacheableCompanies.length) {');
   const writeEnd = edge.indexOf('return searchResults;', writeStart);
   assert.ok(writeStart >= 0 && writeEnd > writeStart);
   const writeBlock = edge.slice(writeStart, writeEnd);

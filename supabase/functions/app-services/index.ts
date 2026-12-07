@@ -443,6 +443,16 @@ function nonDirectoryWebsite(value: unknown) {
   } catch { return ""; }
 }
 
+function filterSharedCacheEligibleCompanies(companies: any[]) {
+  return companies
+    .filter((company) => company?.dataProvenance === "geoapify")
+    .map((company) => {
+      const cacheEntry = { ...company };
+      delete cacheEntry.dataProvenance;
+      return cacheEntry;
+    });
+}
+
 async function companySearch(p: any, key: string, webKey: string, userId: string) {
 
   const city = String(p?.city || "").trim();
@@ -548,7 +558,8 @@ async function companySearch(p: any, key: string, webKey: string, userId: string
         ""
       ),
       address,
-      countryCode: String(x.country_code || x.country || "").toUpperCase()
+      countryCode: String(x.country_code || x.country || "").toUpperCase(),
+      dataProvenance: "geoapify"
     });
   }
 
@@ -589,7 +600,8 @@ async function companySearch(p: any, key: string, webKey: string, userId: string
         website,
         phone: String(candidate?.phone || ""),
         address,
-        countryCode: "CH"
+        countryCode: "CH",
+        dataProvenance: "serper"
       });
     };
 
@@ -713,16 +725,16 @@ async function companySearch(p: any, key: string, webKey: string, userId: string
     center: { latitude: Number(lat), longitude: Number(lon) }
   };
 
-  // Shared cache writes use the service-role credential only after this
-  // function has fetched and validated provider results. Browsers cannot
-  // submit arbitrary companies into the global cache.
-  if (searchResults.companies.length) {
+  // Serper-derived SERP data is returned to the requesting user only.
+  // Only Geoapify-sourced candidates are eligible for the shared cache.
+  const cacheableCompanies = filterSharedCacheEligibleCompanies(searchResults.companies);
+  if (cacheableCompanies.length) {
     try {
       await callCreditRpc("remember_geocoded_company_search", {
         p_sector: sector,
         p_city: city,
         p_radius: String(radiusKm),
-        p_companies: searchResults.companies,
+        p_companies: cacheableCompanies,
         p_center: searchResults.center
       });
     } catch (error) {
