@@ -116,12 +116,12 @@ test("new CV policy migration reconciles the production-like Premium template dr
     "INSERT INTO public.web_cv_variants(id,user_id,fields) VALUES ('expired-elegance','30000000-0000-4000-8000-000000000003','{\"template\":\"elegance\"}')"));
 
   const premiumUpdate = psql(["-c", asUser("30000000-0000-4000-8000-000000000001",
-    \`UPDATE public.web_cv_variants SET fields='{"template":"signature"}'::jsonb WHERE id='premium-existing'\`)]);
+    `UPDATE public.web_cv_variants SET fields='{"template":"signature"}'::jsonb WHERE id='premium-existing'`)]);
   assert.match(premiumUpdate, /UPDATE 1/, "active Premium owners must be able to update to a Premium template");
   expectRlsDenied(asUser("30000000-0000-4000-8000-000000000002",
-    \`UPDATE public.web_cv_variants SET fields='{"template":"signature"}'::jsonb WHERE id='free-existing'\`));
+    `UPDATE public.web_cv_variants SET fields='{"template":"signature"}'::jsonb WHERE id='free-existing'`));
   expectRlsDenied(asUser("30000000-0000-4000-8000-000000000003",
-    \`UPDATE public.web_cv_variants SET fields='{"template":"elegance"}'::jsonb WHERE id='expired-existing'\`));
+    `UPDATE public.web_cv_variants SET fields='{"template":"elegance"}'::jsonb WHERE id='expired-existing'`));
   const crossOwnerUpdate = psql(["-c", asUser("30000000-0000-4000-8000-000000000001",
     "UPDATE public.web_cv_variants SET fields='{\"template\":\"signature\"}'::jsonb WHERE id='free-existing'")]);
   assert.match(crossOwnerUpdate, /UPDATE 0/, "owners must not be able to update another user's CV");
