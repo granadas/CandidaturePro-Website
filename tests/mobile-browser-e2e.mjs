@@ -567,7 +567,7 @@ test("pages légales: lecture mobile, liens réciproques et absence de débordem
   const page = await browser.newPage({ viewport: { width: 320, height: 740 } });
   await page.goto(baseUrl + "/cgv.html");
   assert.equal(await page.locator("h1").textContent(), "Conditions générales de CandidaturePro");
-  assert.equal(await page.getByRole("link", { name: "Politique de confidentialité" }).count(), 1);
+  assert.equal(await page.locator("footer").getByRole("link", { name: "Politique de confidentialité" }).count(), 1);
   assert.match(await page.locator("main").innerText(), /14,99 CHF par mois, sans durée minimale d’engagement/);
   await assertNoHorizontalOverflow(page, "conditions générales en petit écran");
   await page.keyboard.press("Tab");
