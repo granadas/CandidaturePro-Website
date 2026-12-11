@@ -562,3 +562,57 @@ test("galerie de modèles: navigation au clavier et pagination des aperçus", as
   await assertNoHorizontalOverflow(page, "galerie CV en téléphone");
   await page.close();
 });
+
+test("pages légales: lecture mobile, liens réciproques et absence de débordement", async () => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 740 } });
+  await page.goto(baseUrl + "/cgv.html");
+  assert.equal(await page.locator("h1").textContent(), "Conditions générales de CandidaturePro");
+  assert.equal(await page.getByRole("link", { name: "Politique de confidentialité" }).count(), 1);
+  assert.match(await page.locator("main").innerText(), /14,99 CHF par mois, sans durée minimale d’engagement/);
+  await assertNoHorizontalOverflow(page, "conditions générales en petit écran");
+  await page.keyboard.press("Tab");
+  assert.ok(await page.evaluate(() => document.activeElement instanceof HTMLElement));
+
+  await page.goto(baseUrl + "/privacy.html");
+  assert.match(await page.locator("main").innerText(), /le paiement en ligne public par Stripe n’est pas activé/);
+  assert.match(await page.locator("main").innerText(), /Si CandidaturePro active ultérieurement un abonnement en ligne/);
+  assert.equal(await page.getByRole("link", { name: "Conditions générales de CandidaturePro" }).count(), 1);
+  await assertNoHorizontalOverflow(page, "politique de confidentialité en petit écran");
+  await page.close();
+});
+
+test("inscription et Premium: accès aux documents légaux sans envoi ni paiement", async () => {
+  const guestPage = await browser.newPage({ viewport: { width: 320, height: 740 } });
+  const externalRequests = [];
+  await guestPage.route("**/app/config.js", route => route.fulfill({
+    status: 200,
+    contentType: "text/javascript; charset=utf-8",
+    body: "window.CANDIDATURE_PRO_CONFIG = Object.freeze({ supabaseUrl: location.origin + '/mock-supabase', supabasePublishableKey: 'fixture-only' });"
+  }));
+  await guestPage.route("**/mock-supabase/**", route => route.abort());
+  await guestPage.route(/^https:\/\/[^/]+\.supabase\.co\/.*/, route => {
+    externalRequests.push(route.request().url());
+    return route.abort();
+  });
+  await guestPage.goto(baseUrl + "/app/");
+  await guestPage.locator("#guest-signup").click();
+  await guestPage.locator("#signup-notice").waitFor({ state: "visible" });
+  assert.equal(await guestPage.locator("#signup-notice a").count(), 2);
+  assert.equal(await guestPage.locator('#signup-notice a[href="../cgv.html"]').count(), 1);
+  assert.equal(await guestPage.locator('#signup-notice a[href="../privacy"]').count(), 1);
+  assert.deepEqual(externalRequests, [], "le contrôle de l’inscription ne doit contacter aucun vrai backend");
+  await assertNoHorizontalOverflow(guestPage, "notice légale à l’inscription en téléphone");
+  await guestPage.close();
+
+  const { page, externalSupabaseRequests } = await openFixture("premium", { width: 320, height: 740 });
+  await page.locator("#menu-toggle").click();
+  await page.locator('.sidebar .nav-item[data-view="premium"]').click();
+  await page.waitForFunction(() => document.querySelector("#premium-view")?.classList.contains("active"));
+  assert.equal(await page.locator('#premium-view a[href="../cgv.html"]').count(), 1);
+  assert.equal(await page.locator('#premium-view a[href="../privacy"]').count(), 1);
+  assert.equal(await page.locator("#premium-checkout").isVisible(), false,
+    "aucun checkout public ne doit s’ouvrir pendant ce test");
+  assert.deepEqual(externalSupabaseRequests, [], "le parcours Premium reste simulé");
+  await assertNoHorizontalOverflow(page, "liens légaux Premium en téléphone");
+  await page.close();
+});

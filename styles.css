@@ -43,3 +43,4 @@
 .preview-row[hidden]{display:none!important}
 
 @media(max-width:720px){.faq-list summary{display:grid;grid-template-columns:minmax(0,1fr) 24px;align-items:start;gap:12px}.faq-list summary span{text-align:center}}
+.legal-links a{color:inherit;text-decoration:underline;text-underline-offset:.18em}

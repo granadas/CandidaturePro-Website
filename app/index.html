@@ -1,772 +1,15 @@
-<!doctype html>
-<html lang="fr">
-<head>
-  <meta name="referrer" content="no-referrer">
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="robots" content="noindex,follow">
-  <meta name="theme-color" content="#5b21b6">
-  <meta name="description" content="Candidature Pro en ligne : recherchez, prÃ©parez, envoyez et suivez vos candidatures.">
-  <link rel="canonical" href="https://candidaturepro.ch/app/">
-  <title>Candidature Pro â€” Espace en ligne</title>
-  <link rel="stylesheet" href="app.css?v=20261126-cv-premium-identity">
-</head>
-<body>
-  <main id="guest-home" class="guest-home">
-    <a class="brand" href="../"><span class="logo">CP</span><span>Candidature Pro</span></a>
-    <div class="guest-content">
-      <p class="guest-kicker">Espace candidat</p>
-      <h1>Retrouvez vos candidatures.</h1>
-      <p>Connectez-vous pour retrouver vos recherches, vos documents et le suivi de vos candidatures.</p>
-      <button id="guest-signup" class="primary" type="button">CrÃ©er un compte gratuit</button>
-      <button id="guest-login" class="secondary" type="button">Se connecter</button>
-      <a href="../">DÃ©couvrir Candidature Pro</a>
-    </div>
-  </main>
-
-  <div class="app-shell" hidden>
-    <aside id="main-sidebar" class="sidebar" aria-label="Navigation principale">
-      <a class="brand" href="../"><span class="logo">CP</span><span>Candidature Pro</span></a>
-      <nav>
-        <button class="nav-item active" data-view="dashboard" aria-current="page"><span>âŒ‚</span>Accueil</button>
-        <button class="nav-item" data-view="companies"><span>âŒ•</span>Entreprises</button>
-        <button class="nav-item" data-view="jobs"><span>â–¤</span>Postes ouverts</button>
-        <button class="nav-item" data-view="applications"><span>âœ‰</span>Candidatures</button>
-        <button class="nav-item" data-view="tracking"><span aria-hidden="true">â—·</span>Suivi <span id="tracking-unread-badge" hidden></span></button>
-        <button class="nav-item" data-view="profile"><span>â—¯</span>Mon profil</button>
-        <button class="nav-item" data-view="documents"><span>â–±</span>Documents</button>
-        <button class="nav-item" data-view="admin" id="admin-nav" hidden>Administration</button>
-      </nav>
-      <div class="sidebar-bottom">
-        <div class="plan"><small>FORMULE ACTUELLE</small><strong id="current-plan">VÃ©rificationâ€¦</strong><span id="plan-detail">VÃ©rification des droits du compte</span></div>
-        <button class="nav-item" data-view="premium"><span aria-hidden="true">â˜†</span>Premium</button>
-        <button class="nav-item" data-view="support"><span aria-hidden="true">?</span>Support</button>
-        <button class="nav-item" data-view="settings"><span>âš™</span>ParamÃ¨tres</button>
-        <button id="sign-out" class="nav-item danger" hidden><span>â†ª</span>DÃ©connexion</button>
-      </div>
-    </aside>
-    <button class="sidebar-scrim" type="button" aria-label="Fermer le menu" hidden></button>
-
-    <main>
-      <header class="topbar">
-        <button id="menu-toggle" class="menu-toggle" aria-label="Ouvrir le menu" aria-controls="main-sidebar" aria-expanded="false">â˜°</button>
-        <div><strong id="page-title">Tableau de bord</strong><small id="account-label">Espace candidat</small><small id="active-session-status" role="status" hidden></small></div>
-        <button id="open-login" class="primary">Se connecter</button>
-      </header>
-
-      <section id="dashboard" class="view active">
-        <div class="welcome">
-          <div><span class="eyebrow">VOTRE RECHERCHE D'EMPLOI</span><h2>Bonjour <span id="first-name">ğŸ‘‹</span></h2><p>PrÃ©parez, envoyez et suivez vos candidatures depuis un seul espace.</p></div>
-          <button class="primary" data-view-link="companies">+ Rechercher des entreprises</button>
-        </div>
-        <div class="stats">
-          <article><span>Candidatures comptabilisÃ©es</span><strong id="stat-sent">â€”</strong><small id="monthly-quota-detail">Ce mois</small></article>
-          <article><span>RÃ©ponses non lues</span><strong id="stat-replies">â€”</strong><button id="dashboard-unread" type="button" class="secondary compact">Voir les rÃ©ponses</button></article>
-          <article><span>Relances programmÃ©es</span><strong id="stat-followups">0</strong><button id="dashboard-followups" type="button" class="secondary compact">Voir les relances</button></article>
-          <article><span>Entretiens</span><strong id="stat-interviews">0</strong><button id="dashboard-interviews" type="button" class="secondary compact">Voir les entretiens</button></article>
-        </div>
-        <div class="dashboard-grid">
-          <article class="panel"><div class="panel-head"><div><small>PROCHAINE Ã‰TAPE</small><h2>Commencez votre recherche</h2></div><span class="badge">Nouveau</span></div><p>Choisissez un secteur et une ville. Candidature Pro vous aidera ensuite Ã  prÃ©parer les dossiers adaptÃ©s.</p><button class="secondary" data-view-link="companies">Trouver des entreprises</button></article>
-          <article class="panel checklist">
-            <div class="panel-head"><h2>PrÃ©paration du compte</h2><span id="setup-progress" role="status">â€”</span></div>
-            <div class="check done"><i aria-hidden="true">âœ“</i><span><b>Compte Candidature Pro</b><small>Session ouverte</small></span></div>
-            <div class="check" data-setup="profile"><i aria-hidden="true">2</i><span><b>Profil</b><small></small></span><button type="button" class="secondary compact" data-view-link="profile">Ouvrir</button></div>
-            <div class="check" data-setup="cv"><i aria-hidden="true">3</i><span><b>CV</b><small></small></span><button type="button" class="secondary compact" data-view-link="documents">Ouvrir</button></div>
-            <div class="check" data-setup="gmail"><i aria-hidden="true">4</i><span><b>Gmail</b><small></small></span><button type="button" class="secondary compact" data-view-link="settings">Ouvrir</button></div>
-          </article>
-        </div>
-      </section>
-
-      <section id="jobs-view" class="view">
-        <header class="view-intro"><span class="view-intro-eyebrow">EXPLORER</span><h2>Postes ouverts</h2><p>Consultez les offres rÃ©fÃ©rencÃ©es et affinez la recherche selon votre mÃ©tier et votre rÃ©gion.</p></header>
-        <article class="panel jobs-search-panel">
-          <div class="panel-head">
-            <div><small>MARCHÃ‰ DE Lâ€™EMPLOI SUISSE</small><h2>Trouver un poste ouvert</h2></div>
-            <button type="button" class="secondary compact" data-view-link="companies">Retour aux entreprises</button>
-          </div>
-          <form id="jobs-search-form" class="jobs-search-form">
-            <label>MÃ©tier ou mot-clÃ©<input id="jobs-query" type="search" maxlength="120" placeholder="Ex. assistant, chauffeur, Ã©ducateur"></label>
-            <label>Ville ou rÃ©gion<input id="jobs-city" type="search" maxlength="120" placeholder="Ex. GenÃ¨ve" value="GenÃ¨ve"></label>
-            <label>CatÃ©gorie de recherche
-              <select id="jobs-sector">
-                <option value="">Tous les secteurs</option>
-                <option>Administration / Bureau</option>
-                <option>Automobile</option>
-                <option>Banque / Assurance</option>
-                <option>Commerce / Vente</option>
-                <option>Construction / BÃ¢timent</option>
-                <option>CrÃ¨ches / Petite enfance</option>
-                <option>Ã‰ducation / Formation</option>
-                <option>HÃ´tellerie</option>
-                <option>Immobilier</option>
-                <option>Industrie / Production</option>
-                <option>Informatique / Technologie</option>
-                <option>Logistique / Transport</option>
-                <option>Nettoyage / Entretien</option>
-                <option>Restauration</option>
-                <option>SantÃ©</option>
-                <option>SÃ©curitÃ©</option>
-              </select>
-            </label>
-            <button id="jobs-search-submit" class="primary" type="submit">Rechercher</button>
-            <button id="jobs-save-search" class="secondary" type="button">MÃ©moriser ces filtres sur cet appareil</button>
-            <button id="jobs-load-search" class="secondary" type="button">RÃ©tablir mes filtres</button>
-            <p id="jobs-saved-search-status" role="status" class="wide">Filtres conservÃ©s uniquement sur cet appareil si vous choisissez de les mÃ©moriser. Pas encore de surveillance automatique.</p>
-            <label class="jobs-recent-toggle"><input id="jobs-recent-only" type="checkbox" checked> PrivilÃ©gier les annonces retrouvÃ©es dans les 30 derniers jours (dÃ©cochez pour consulter aussi les offres anciennes, dont la disponibilitÃ© est incertaine)</label>
-            <label class="jobs-recent-toggle"><input id="jobs-known-employer-only" type="checkbox" checked> Afficher seulement les offres avec un employeur identifiÃ©</label>
-          </form>
-        </article>
-        <article class="panel applications-panel">
-          <h2>Plateformes dâ€™emploi en Suisse</h2>
-          <p>Ouvrez la recherche sur une plateforme sans utiliser de crÃ©dit Candidature Pro.</p>
-          <div id="job-platforms" class="batch-actions"></div>
-        </article>
-        <article class="panel jobs-results-panel">
-          <div class="panel-head"><div><small>ANNONCES RÃ‰FÃ‰RENCÃ‰ES</small><h2>RÃ©sultats</h2></div><span id="jobs-results-count">0 offre</span></div>
-          <div id="jobs-message" class="list-message" role="status">Chargement des annonces rÃ©fÃ©rencÃ©esâ€¦</div>
-          <div id="jobs-results" class="jobs-results"></div>
-        </article>
-      </section>
-
-      <section id="companies-view" class="view">
-        <header class="view-intro"><span class="view-intro-eyebrow">RECHERCHER</span><h2>Entreprises</h2><p>Trouvez des employeurs en Suisse et vÃ©rifiez leurs coordonnÃ©es avant de prÃ©parer une candidature.</p></header>
-        <article class="panel company-search-panel">
-          <div class="panel-head">
-            <div><small>RECHERCHE INTERNET SÃ‰CURISÃ‰E</small><h2>Trouver des entreprises</h2></div>
-            <button type="button" id="open-all-jobs" class="secondary compact">Voir tous les postes ouverts</button>
-          </div>
-          <form id="company-search-form" class="company-search-form">
-            <label>Secteur dâ€™activitÃ©
-              <select id="company-sector">
-                <option value="">Tous les secteurs</option>
-                <option value="Logistique / Transport">Logistique / Transport</option>
-                <option value="CrÃ¨che / Petite enfance">CrÃ¨che / Petite enfance</option>
-                <option value="Agence dâ€™intÃ©rim / Recrutement">Agence dâ€™intÃ©rim / Recrutement</option>
-                <option value="HÃ´tellerie">HÃ´tellerie</option>
-                <option value="Restauration">Restauration</option>
-                <option value="SantÃ©">SantÃ©</option>
-                <option value="Ã‰ducation / Formation">Ã‰ducation / Formation</option>
-                <option value="Automobile">Automobile</option>
-                <option value="Immobilier">Immobilier</option>
-                <option value="Informatique">Informatique</option>
-              </select>
-            </label>
-            <label>Ville<input id="company-city" type="text" value="GenÃ¨ve" maxlength="120" required></label>
-            <label>Rayon
-              <select id="company-radius">
-                <option value="10">10 km</option>
-                <option value="20">20 km</option>
-                <option value="30" selected>30 km</option>
-                <option value="50">50 km</option>
-                <option value="100">100 km</option>
-              </select>
-            </label>
-            <button id="company-search-submit" class="primary" type="submit">Rechercher</button>
-          </form>
-          <div class="search-foot"><span>Free : 3 recherches/mois au total â€¢ Premium : sans quota individuel. Les recherches Internet restent soumises au budget partagÃ© de 100 crÃ©dits/mois.</span><strong id="company-search-source"></strong></div>
-          <p class="search-attribution">RÃ©sultats gÃ©ographiques : <a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Powered by Geoapify</a> Â· <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">Â© OpenStreetMap contributors</a></p>
-        </article>
-        <article class="panel company-results-panel">
-          <div class="panel-head"><div><small>RÃ‰SULTATS</small><h2>Entreprises trouvÃ©es</h2></div><span id="company-results-count">0 rÃ©sultat</span></div>
-          <div id="company-search-message" class="list-message" role="status">Lancez une recherche pour commencer.</div>
-          <div id="company-results" class="company-results"></div>
-        </article>
-      </section>
-
-      <section id="applications-view" class="view">
-        <header class="view-intro"><span class="view-intro-eyebrow">PRÃ‰PARER</span><h2>Candidatures</h2><p>CrÃ©ez un dossier, retrouvez vos brouillons et prÃ©parez vos envois depuis un seul endroit.</p></header>
-        <div class="applications-layout">
-          <article class="panel application-form-panel">
-            <div class="panel-head"><div><small>NOUVELLE CANDIDATURE</small><h2>Ajouter un dossier</h2></div><span class="badge">En ligne</span></div>
-            <form id="application-form" class="application-form">
-              <label>Entreprise<input id="application-company" type="text" maxlength="200" required></label>
-              <label>Poste recherchÃ©<input id="application-job" type="text" maxlength="200"></label>
-              <label>Ville<input id="application-city" type="text" maxlength="150"></label>
-              <label>E-mail de contact<input id="application-email" type="email" maxlength="254"></label>
-              <label class="wide">Statut
-                <select id="application-status">
-                  <option value="draft">Brouillon</option>
-                  <option value="ready">PrÃªte Ã  envoyer</option>
-                  <option value="sent">EnvoyÃ©e</option>
-                  <option value="reply_received">RÃ©ponse reÃ§ue</option>
-                  <option value="interview">Entretien</option>
-                  <option value="accepted">AcceptÃ©e</option>
-                  <option value="rejected">RefusÃ©e</option>
-                </select>
-              </label>
-              <label class="wide"><input id="application-draft-opt-in" type="checkbox"> Conserver automatiquement ce formulaire sur cet appareil jusquâ€™Ã  son enregistrement (stockage local, non chiffrÃ©)</label>
-              <div class="wide"><button id="application-clear-local-draft" class="secondary compact" type="button">Effacer le brouillon local</button><p id="application-local-draft-message" role="status"></p></div>
-              <div id="application-message" class="profile-message wide" role="status"></div>
-              <div class="wide"><button id="application-submit" class="primary" type="submit">Ajouter la candidature</button></div>
-            </form>
-          </article>
-          <article class="panel applications-panel">
-            <div class="panel-head">
-              <div><small>VOS DOSSIERS</small><h2>Candidatures enregistrÃ©es</h2></div>
-              <label class="inline-toggle"><input id="show-hidden-applications" type="checkbox"> Voir les masquÃ©es</label>
-            </div>
-            <label>Rechercher un dossier<input id="applications-search" type="search" placeholder="Entreprise, poste, ville ou e-mail"></label>
-            <label>Filtrer les dossiers
-              <select id="applications-filter">
-                <option value="">Tous</option><option value="draft">Brouillons</option>
-                <option value="ready">PrÃªtes Ã  envoyer</option><option value="sent">EnvoyÃ©es et suivies</option>
-              </select>
-            </label>
-            <div class="batch-actions">
-              <button type="button" id="batch-select" class="secondary compact">SÃ©lectionner les dossiers prÃªts affichÃ©s</button>
-              <button type="button" id="batch-start" class="primary compact" disabled>PrÃ©parer la sÃ©lection</button>
-            </div>
-            <div id="applications-message" class="list-message" role="status"></div>
-            <div id="applications-list" class="applications-list"></div>
-          </article>
-        </div>
-      </section>
-
-      <section id="tracking-view" class="view">
-        <header class="view-intro"><span class="view-intro-eyebrow">SUIVRE</span><h2>Suivi des candidatures</h2><p>Consultez les rÃ©ponses, les relances et les entretiens liÃ©s Ã  vos dossiers.</p></header>
-        <article class="panel applications-panel">
-          <div class="panel-head">
-            <h2>Suivi des candidatures</h2>
-            <button class="secondary compact" data-view-link="applications">Voir les dossiers</button>
-          </div>
-          <button id="refresh-replies" class="secondary compact">Actualiser les e-mails reÃ§us</button>
-          <button id="authorize-replies" class="secondary compact" hidden>Autoriser le suivi Gmail</button>
-          <p id="replies-status" role="status"></p>
-          <div class="tracking-stats" aria-label="RÃ©sumÃ© du suivi">
-            <div><span>EnvoyÃ©es</span><strong id="tracking-sent-count">â€”</strong></div>
-            <div><span>RÃ©ponses humaines</span><strong id="tracking-reply-count">â€”</strong></div>
-            <div><span>RÃ©ponses automatiques</span><strong id="tracking-automatic-count">â€”</strong></div>
-            <div><span>Entretiens</span><strong id="tracking-interview-count">â€”</strong></div>
-            <div><span>Relances Ã  faire</span><strong id="tracking-due-count">â€”</strong></div>
-          </div>
-          <div class="tracking-filters">
-            <label>Rechercher un dossier<input id="tracking-search" type="search" placeholder="Entreprise ou poste"></label>
-            <label>Filtrer le suivi<select id="tracking-filter">
-              <option value="">Toutes</option>
-              <option value="unread">RÃ©ponses non lues</option>
-              <option value="action">Actions recommandÃ©es</option>
-              <option value="waiting">Sans rÃ©ponse</option>
-              <option value="automatic">RÃ©ponses automatiques</option>
-              <option value="reply">Avec rÃ©ponse</option>
-              <option value="interview">Entretiens</option>
-              <option value="scheduled">Relances programmÃ©es</option>
-              <option value="due">Relances Ã  faire</option>
-              <option value="uncertain">Envois Ã  vÃ©rifier</option>
-            </select></label>
-            <label class="inline-toggle"><input id="tracking-hidden" type="checkbox"> Voir les dossiers masquÃ©s</label>
-          </div>
-          <div class="batch-actions">
-            <button id="followup-select-due" type="button" class="secondary compact">SÃ©lectionner les relances Ã  faire</button>
-            <button id="followup-batch" type="button" class="secondary compact" disabled>PrÃ©parer les relances sÃ©lectionnÃ©es</button>
-          </div>
-          <form id="followup-reschedule" class="tracking-filters" hidden>
-            <label>Nouvelle date de relance<input name="date" type="date" required></label>
-            <label>DÃ©lai entre les relances (jours)<input name="delay" type="number" min="1" max="365" value="10" required></label>
-            <div><button type="submit" class="secondary compact">Reporter la sÃ©lection</button></div>
-          </form>
-          <p id="followup-selection-status" role="status"></p>
-          <div id="tracking-message" class="list-message" role="status"></div>
-          <div id="tracking-list" class="applications-list"></div>
-        </article>
-      </section>
-
-      <section id="profile-view" class="view">
-        <header class="view-intro"><span class="view-intro-eyebrow">VOTRE COMPTE</span><h2>Mon profil</h2><p>Gardez vos coordonnÃ©es et votre parcours Ã  jour pour prÃ©parer vos documents.</p></header>
-        <article class="panel profile-panel">
-          <div class="panel-head">
-            <div><small>IDENTITÃ‰ DU CANDIDAT</small><h2>Mon profil</h2></div>
-            <span class="badge">DonnÃ©es sÃ©curisÃ©es</span>
-          </div>
-          <p>Ces informations seront utilisÃ©es pour prÃ©parer vos candidatures. Votre formule et vos droits de compte ne sont pas modifiables depuis ce formulaire.</p>
-          <p id="profile-identity-status" role="status"></p>
-          <form id="profile-form" class="profile-form">
-            <label>PrÃ©nom<input id="profile-first-name" required type="text" maxlength="100" autocomplete="given-name"></label>
-            <label>Nom<input id="profile-last-name" required type="text" maxlength="100" autocomplete="family-name"></label>
-            <label class="wide">E-mail de candidature<input id="profile-email" required type="email" maxlength="254" autocomplete="email"></label>
-            <label>TÃ©lÃ©phone<input name="phone" type="tel" maxlength="60" autocomplete="tel"></label>
-            <label>Ville<input name="city" maxlength="150" autocomplete="address-level2"></label>
-            <label class="wide">MÃ©tiers recherchÃ©s<textarea name="desired_jobs" rows="2" maxlength="1000"></textarea></label>
-            <label class="wide">CompÃ©tences<textarea name="skills" rows="3" maxlength="3000"></textarea></label>
-            <label class="wide">Langues<textarea name="languages" rows="2" maxlength="1000"></textarea></label>
-            <div id="profile-message" class="profile-message wide" role="status"></div>
-            <div class="wide"><button id="profile-submit" class="primary" type="submit">Enregistrer</button></div>
-          </form>
-          <details id="identity-change-panel" hidden>
-            <summary>Demander une correction de lâ€™identitÃ©</summary>
-            <p>Lâ€™identitÃ© actuelle reste utilisÃ©e jusquâ€™Ã  la validation de lâ€™administration.</p>
-            <form id="identity-change-form" class="profile-form">
-              <label>Nouveau prÃ©nom<input name="first" required maxlength="100" autocomplete="given-name"></label>
-              <label>Nouveau nom<input name="last" required maxlength="100" autocomplete="family-name"></label>
-              <label class="wide">Nouvel e-mail de candidature<input name="email" type="email" required maxlength="254" autocomplete="email"></label>
-              <label class="wide">Motif de la correction<textarea name="reason" required minlength="10" maxlength="2000" rows="3"></textarea></label>
-              <div class="wide"><button type="submit" class="secondary">Envoyer la demande de correction</button></div>
-            </form>
-            <p id="identity-change-status" role="status"></p>
-          </details>
-        </article>
-      </section>
-
-      <section id="documents-view" class="view">
-        <header class="documents-home-head">
-          <span class="documents-home-eyebrow">MON ESPACE DOCUMENTS</span>
-          <h2>Que souhaitez-vous faire ?</h2>
-          <p>Choisissez une action. Les autres outils restent disponibles Ã  tout moment.</p>
-        </header>
-        <div class="documents-switcher" role="group" aria-label="Que souhaitez-vous faire dans Documents ?">
-          <button type="button" class="documents-switch active" data-documents-tab="cv" aria-pressed="true"><span class="documents-switch-icon" aria-hidden="true">âœ</span><span class="documents-switch-copy"><strong>CrÃ©er ou modifier un CV</strong><span>Choisir un modÃ¨le, Ã©crire et enregistrer</span></span><span class="documents-switch-arrow" aria-hidden="true">â€º</span></button>
-          <button type="button" class="documents-switch" data-documents-tab="files" aria-pressed="false"><span class="documents-switch-icon" aria-hidden="true">â–¤</span><span class="documents-switch-copy"><strong>Retrouver mes fichiers</strong><span>CV, lettres, diplÃ´mes et certificats</span></span><span class="documents-switch-arrow" aria-hidden="true">â€º</span></button>
-          <button type="button" class="documents-switch" data-documents-tab="analysis" aria-pressed="false"><span class="documents-switch-icon" aria-hidden="true">âœ¦</span><span class="documents-switch-copy"><strong>VÃ©rifier et amÃ©liorer mon CV</strong><span>Conseils et analyse du contenu</span></span><span class="documents-switch-arrow" aria-hidden="true">â€º</span></button>
-        </div>
-        <p class="documents-switch-hint" id="documents-switch-hint" role="status">CrÃ©ez un CV ou modifiez un CV dÃ©jÃ  enregistrÃ©.</p>
-        <div data-documents-panel="cv">
-        <header class="cv-studio-hero">
-          <div><span class="cv-studio-kicker">ATELIER CV Â· CANDIDATURE PRO</span><h2>Un CV qui vous ressemble.</h2><p>Rassemblez vos expÃ©riences, choisissez une prÃ©sentation et voyez le rÃ©sultat avant de lâ€™envoyer.</p></div>
-          <span class="cv-studio-hero-mark" aria-hidden="true">CV</span>
-        </header>
-        <nav class="cv-studio-nav" aria-label="Sections de crÃ©ation du CV">
-          <a href="#cv-models">PrÃ©sentation</a><a href="#cv-identity">IdentitÃ©</a><a href="#cv-story">Parcours</a><a href="#cv-finish">Finaliser</a>
-        </nav>
-        <article class="panel cv-studio-panel">
-          <div class="cv-studio-section-head"><span class="cv-studio-section-icon" aria-hidden="true">âœ¦</span><div><h2>CrÃ©er votre CV Ã©tape par Ã©tape</h2><p>Choisissez un modÃ¨le, remplissez vos informations, puis tÃ©lÃ©chargez votre CV en PDF.</p></div></div>
-          <p class="cv-start-hint">Nouveau CV ? Commencez par choisir un modÃ¨le, puis renseignez votre identitÃ© et votre parcours. Vous pourrez voir le rÃ©sultat Ã  droite.</p>
-          <details class="cv-import-collapsible"><summary>Jâ€™ai dÃ©jÃ  un CV : rÃ©cupÃ©rer son contenu depuis un PDF, Word ou TXT</summary>
-          <fieldset class="cv-pdf-import"><legend>Importer un CV PDF, Word ou TXT</legend>
-            <p>La lecture sâ€™effectue dans votre navigateur. Le fichier reste sur votre appareil pendant cette lecture. La bibliothÃ¨que de piÃ¨ces jointes accepte les PDF. Les scans sans texte sÃ©lectionnable nÃ©cessitent une saisie manuelle.</p>
-            <label>CV PDF, DOCX ou TXT (10 Mo maximum ; 20 pages pour un PDF)<input id="cv-pdf-file" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"></label>
-            <button id="cv-pdf-cancel" type="button" class="secondary" hidden>Annuler la lecture</button>
-            <p id="cv-pdf-status" role="status"></p>
-            <div id="cv-pdf-review" hidden>
-              <label>Texte extrait Ã  relire et Ã  sÃ©lectionner<textarea id="cv-pdf-text" rows="8" maxlength="30000"></textarea></label>
-              <button id="cv-import-detect" type="button" class="secondary">DÃ©tecter les rubriques du CV</button>
-              <fieldset id="cv-import-sections" hidden><legend>Rubriques proposÃ©es Ã  relire</legend>
-                <p>Seules les rubriques cochÃ©es seront ajoutÃ©es Ã  la suite du contenu actuel. Le nom, le titre, les coordonnÃ©es et la photo du formulaire restent inchangÃ©s.</p>
-                <div class="cv-import-proposal"><label><input type="checkbox" id="cv-import-summary-check"> Profil</label><label>Texte proposÃ© â€” profil<textarea id="cv-import-summary" rows="3" maxlength="2000"></textarea></label></div>
-                <div class="cv-import-proposal"><label><input type="checkbox" id="cv-import-experience-check"> ExpÃ©riences</label><label>Texte proposÃ© â€” expÃ©riences<textarea id="cv-import-experience" rows="5" maxlength="6000"></textarea></label></div>
-                <div class="cv-import-proposal"><label><input type="checkbox" id="cv-import-education-check"> Formation</label><label>Texte proposÃ© â€” formation<textarea id="cv-import-education" rows="3" maxlength="3000"></textarea></label></div>
-                <div class="cv-import-proposal"><label><input type="checkbox" id="cv-import-skills-check"> CompÃ©tences et langues</label><label>Texte proposÃ© â€” compÃ©tences et langues<textarea id="cv-import-skills" rows="3" maxlength="3000"></textarea></label></div>
-                <p id="cv-import-detect-status" role="status"></p>
-                <button id="cv-import-apply" type="button" class="secondary">Ajouter les rubriques cochÃ©es au formulaire</button>
-              </fieldset>
-              <label>Ajouter manuellement Ã  une rubrique<select id="cv-pdf-target"><option value="experience">ExpÃ©riences</option><option value="summary">Profil</option><option value="education">Formation</option><option value="skills">CompÃ©tences et langues</option><option value="contact">CoordonnÃ©es</option></select></label>
-              <p>Gardez dans le texte ci-dessus la partie destinÃ©e Ã  cette rubrique. Vous pouvez rÃ©pÃ©ter lâ€™opÃ©ration pour les autres rubriques. Le texte est ajoutÃ© Ã  la suite du contenu actuel.</p>
-              <button id="cv-pdf-insert" type="button" class="secondary">Ajouter le texte Ã  cette rubrique</button>
-            </div>
-          </fieldset>
-          </details>
-          <div class="cv-studio-layout"><form id="cv-form" class="profile-form cv-studio-form">
-            <div class="wide cv-studio-heading" id="cv-models"><span>Ã‰TAPE 1 SUR 4 Â· APPARENCE</span><h3>1. Choisissez le style de votre CV</h3><p>SÃ©lectionnez un modÃ¨le ci-dessous. Vous pourrez changer son apparence plus tard sans perdre vos informations.</p></div>
-            <label>Reprendre un CV dÃ©jÃ  enregistrÃ© (facultatif)<select id="cv-variants"><option value="">Choisir un CV</option></select></label>
-            <div><button type="button" class="secondary" id="cv-load">Reprendre ce CV</button>
-            <button type="button" class="secondary" id="cv-delete">Supprimer ce CV</button>
-              <button type="button" class="secondary" id="cv-new">CrÃ©er un nouveau CV</button></div>
-            <div class="wide cv-model-choice"><label for="cv-template-select">ModÃ¨le de CV</label><select id="cv-template-select" name="template"><option value="classic">Classique Â· inclus</option>
-              <option value="elegance">Ã‰lÃ©gance Â· Premium</option><option value="prestige">Prestige Â· Premium</option><option value="signature">Signature Â· Premium</option></select>
-              <p id="cv-template-description">Sobre et facile Ã  lire.</p>
-              <a class="cv-template-demo-link" href="cv-modeles.html" target="_blank" rel="noopener">Comparer les modÃ¨les en grand â†—</a>
-            </div>
-            <details class="wide cv-customize"><summary>Personnaliser les couleurs et la typographie</summary><div class="cv-design-options"><label>Palette de couleurs<select name="accent"><option value="copper">Bleu nuit et cuivre</option><option value="jade">Jade et bleu profond</option><option value="plum">Prune et lilas</option><option value="gold">Noir et jaune graphique</option><option value="blue">Bleu classique</option></select></label><label>Typographie<select name="font"><option value="editorial">Ã‰ditoriale</option><option value="sans">Moderne sans empattement</option></select></label></div></details>
-            <div class="wide cv-premium-banner"><p id="cv-premium-access-status" role="status">VÃ©rification des droits du compteâ€¦</p><button type="button" class="secondary compact" data-view-link="premium">Voir la formule Premium</button></div>
-            <div class="wide cv-studio-heading" id="cv-identity"><span>Ã‰TAPE 2 SUR 4 Â· INFORMATIONS</span><h3>2. Vos informations personnelles</h3><p>Indiquez votre nom, votre mÃ©tier et vos coordonnÃ©es. La photo est facultative.</p></div>
-            <label class="wide">Nom pour retrouver ce CV dans vos documents<input id="cv-label" maxlength="120" placeholder="Ex. CV assistant administratif"></label>
-            <fieldset class="wide cv-photo-field"><legend>Photo du CV (facultative)</legend>
-              <label>Signature visuelle<select name="identityMark"><option value="initials">Afficher mes initiales</option><option value="photo">Afficher ma photo si ajoutÃ©e</option><option value="none">Ne rien afficher</option></select></label>
-              <label>Image JPG ou PNG (5 Mo maximum)<input id="cv-photo-file" type="file" accept="image/jpeg,image/png"></label>
-              <textarea name="photo" maxlength="100000" hidden></textarea>
-              <img id="cv-photo-thumbnail" alt="Photo du CV affichÃ©" hidden>
-              <button id="cv-photo-remove" class="secondary compact" type="button" hidden>Retirer la photo du CV affichÃ©</button>
-              <p id="cv-photo-status" role="status">La photo sera conservÃ©e avec la variante lorsque vous lâ€™enregistrez.</p>
-            </fieldset>
-            <div class="wide"><button type="button" class="secondary" id="cv-use-profile">ComplÃ©ter avec mon profil</button></div>
-            <label>Nom complet<input name="name" maxlength="120" required></label>
-            <label>Titre professionnel<input name="title" maxlength="120" required></label>
-            <label class="wide">CoordonnÃ©es<input name="contact" maxlength="240"></label>
-            <div class="wide cv-studio-heading" id="cv-story"><span>03 Â· PARCOURS</span><h3>Racontez votre expÃ©rience</h3><p>PrivilÃ©giez des rÃ©alisations concrÃ¨tes et des compÃ©tences que vous maÃ®trisez.</p></div>
-            <label class="wide">Profil<textarea name="summary" maxlength="2000" rows="3"></textarea></label>
-            <details class="wide cv-entry-builder" open><summary>+ Ajouter une expÃ©rience facilement</summary><div class="cv-entry-builder-grid">
-              <label>Fonction<input id="cv-job-role" maxlength="120" placeholder="Responsable de projets"></label>
-              <label>Entreprise et ville<input id="cv-job-company" maxlength="160" placeholder="Entreprise, GenÃ¨ve"></label>
-              <label>Dates<input id="cv-job-dates" maxlength="80" placeholder="2022â€“2026"></label>
-              <label class="wide">RÃ©alisations, une par ligne<textarea id="cv-job-results" maxlength="2000" rows="3" placeholder="Pilotage de 12 projets transversaux&#10;RÃ©duction de 18 % des dÃ©lais"></textarea></label>
-              <button id="cv-add-job" class="secondary compact" type="button">Ajouter au CV</button><span id="cv-job-feedback" role="status"></span>
-            </div></details>
-            <details class="wide cv-raw-editor"><summary>Modifier les expÃ©riences manuellement</summary>
-            <label class="wide">ExpÃ©riences<textarea name="experience" maxlength="6000" rows="8" placeholder="Responsable de projets Â· 2022â€“2026&#10;Entreprise, GenÃ¨ve&#10;â€¢ Pilotage de projets et rÃ©sultats mesurables.&#10;&#10;ChargÃ© de projets Â· 2019â€“2022&#10;Autre entreprise, Lausanne&#10;â€¢ Une rÃ©alisation concrÃ¨te."></textarea><small>Un poste par paragraphe : fonction Â· dates, entreprise, puis rÃ©alisations prÃ©cÃ©dÃ©es de â€¢. SÃ©parez les postes par une ligne vide.</small></label>
-            </details>
-            <details class="wide cv-entry-builder"><summary>+ Ajouter une formation facilement</summary><div class="cv-entry-builder-grid">
-              <label>DiplÃ´me ou certification<input id="cv-degree" maxlength="120" placeholder="Bachelor en Ã©conomie"></label>
-              <label>Ã‰tablissement<input id="cv-school" maxlength="160" placeholder="Haute Ã©cole de gestion, GenÃ¨ve"></label>
-              <label>AnnÃ©e ou pÃ©riode<input id="cv-degree-dates" maxlength="80" placeholder="2018"></label>
-              <button id="cv-add-degree" class="secondary compact" type="button">Ajouter au CV</button><span id="cv-degree-feedback" role="status"></span>
-            </div></details>
-            <details class="wide cv-raw-editor"><summary>Modifier la formation manuellement</summary>
-            <label class="wide">Formation<textarea name="education" maxlength="3000" rows="4" placeholder="Bachelor en Ã©conomie Â· 2018&#10;Haute Ã©cole de gestion, GenÃ¨ve"></textarea><small>Un diplÃ´me par paragraphe : intitulÃ© Â· date, puis Ã©tablissement.</small></label>
-            </details>
-            <details class="wide cv-entry-builder"><summary>+ Ajouter une compÃ©tence ou une langue facilement</summary><div class="cv-entry-builder-grid">
-              <label>CatÃ©gorie<select id="cv-skill-kind"><option value="skill">CompÃ©tence</option><option value="language">Langue</option></select></label>
-              <label>CompÃ©tence ou langue<input id="cv-skill-name" maxlength="120" placeholder="Ex. Excel, franÃ§ais"></label>
-              <label>PrÃ©cision (facultatif)<input id="cv-skill-level" maxlength="80" placeholder="Ex. avancÃ©, B2"></label>
-              <button id="cv-add-skill" class="secondary compact" type="button">Ajouter au CV</button><span id="cv-skill-feedback" role="status" aria-live="polite"></span>
-            </div></details>
-            <details class="wide cv-raw-editor"><summary>Modifier les compÃ©tences et langues manuellement</summary>
-            <label class="wide">CompÃ©tences et langues<textarea name="skills" maxlength="3000" rows="4" placeholder="Gestion de projet&#10;Coordination dâ€™Ã©quipes&#10;FranÃ§ais Â· langue maternelle"></textarea><small>Une compÃ©tence ou une langue par ligne.</small></label>
-            </details>
-            <details id="cv-targeting" class="wide" hidden>
-              <summary>Adapter le CV Ã  une offre</summary>
-              <p id="cv-target-context"></p>
-              <label>IntitulÃ© du poste<input name="target" maxlength="120"></label>
-              <label>Texte de lâ€™offre<textarea name="offer" maxlength="12000" rows="5"></textarea></label>
-              <button class="secondary" type="button" id="cv-adapt">Prioriser les compÃ©tences pertinentes</button>
-              <p id="cv-adapt-status" role="status"></p>
-            </details>
-            <div class="wide cv-studio-heading" id="cv-finish"><span>04 Â· FINALISER</span><h3>Votre CV est presque prÃªt</h3><p>VÃ©rifiez le rÃ©sultat, enregistrez votre travail, puis choisissez le format de tÃ©lÃ©chargement.</p></div>
-            <div class="wide cv-studio-actions cv-final-actions">
-              <section class="cv-final-action-card" aria-labelledby="cv-save-heading">
-                <span class="cv-final-action-index">01 Â· CONSERVER</span>
-                <h4 id="cv-save-heading">Enregistrer mon CV</h4>
-                <p>Retrouvez ce CV plus tard et modifiez-le quand vous le souhaitez.</p>
-                <div class="cv-final-action-buttons">
-                  <button type="button" class="primary" id="cv-save">Enregistrer mon CV</button>
-                  <button type="button" class="secondary" id="cv-save-copy">CrÃ©er une copie</button>
-                </div>
-                <p id="cv-save-status" role="status" aria-live="polite"></p>
-              </section>
-              <section class="cv-final-action-card" aria-labelledby="cv-export-heading">
-                <span class="cv-final-action-index">02 Â· TÃ‰LÃ‰CHARGER</span>
-                <h4 id="cv-export-heading">Exporter mon CV</h4>
-                <p>Pour obtenir un PDF, ouvrez lâ€™aperÃ§u puis utilisez lâ€™impression PDF de votre appareil.</p>
-                <div class="cv-final-action-buttons">
-                  <button type="submit" class="primary">Ouvrir lâ€™aperÃ§u PDF</button>
-                  <button type="button" class="secondary" id="cv-word-export">TÃ©lÃ©charger en Word (.docx)</button>
-                </div>
-              </section>
-            </div>
-          </form><aside class="cv-live-aside" aria-label="AperÃ§u instantanÃ© du CV"><div class="cv-live-top"><span>APERÃ‡U EN DIRECT</span><span id="cv-live-style">Classique</span></div><div id="cv-live-paper" class="cv-live-paper"></div><p id="cv-live-length" class="cv-live-note" role="status" aria-live="polite"></p><p class="cv-live-note">Le PDF Premium est limitÃ© Ã  une page A4. Si le contenu dÃ©passe, raccourcissez-le : aucun texte ne sera supprimÃ© automatiquement.</p></aside></div>
-        </article>
-
-        </div>
-        <div data-documents-panel="analysis" hidden>
-        <article class="panel" aria-labelledby="cv-analysis-title">
-          <div class="panel-head"><div><small>OPTIMISATION DU CV Â· PREMIUM</small><h2 id="cv-analysis-title">Diagnostic du CV</h2></div></div>
-          <p>Analysez le CV affichÃ© dans le formulaire pour identifier les amÃ©liorations possibles avant de lâ€™envoyer.</p>
-          <label>MÃ©tier cible pour lâ€™analyse<input id="cv-analysis-target" maxlength="120" placeholder="Ex. Responsable logistique"></label>
-          <button id="cv-analyze" type="button" class="secondary">Analyser le CV du formulaire</button>
-          <p id="cv-analysis-status" role="status"></p>
-          <div id="cv-analysis-results" hidden></div>
-          <p class="muted">Ce diagnostic vÃ©rifie les rubriques, les dates, les rÃ©alisations et la longueur du texte. Le mÃ©tier cible est Ã©valuÃ© seulement si vous le renseignez. Il ne teste aucun logiciel de recrutement et ne garantit pas une sÃ©lection.</p>
-          <div class="panel-head"><h3>Progression du CV</h3><button id="cv-analysis-clear" type="button" class="secondary compact">Effacer lâ€™historique</button></div>
-          <p id="cv-analysis-history-status" role="status"></p>
-          <div id="cv-analysis-history" class="applications-list"></div>
-        </article>
-
-        </div>
-        <div data-documents-panel="files" hidden>
-        <article class="panel">
-          <div class="panel-head"><h2>Mes documents</h2></div>
-          <form id="document-form" class="profile-form" hidden>
-            <label>Type<select id="document-kind"><option value="cv">CV</option><option value="lettre">Lettre de motivation</option><option value="certificat">Certificat / attestation</option><option value="diplome">DiplÃ´me</option><option value="autre">Autre document</option></select></label>
-            <label>Fichier PDF (10 Mo maximum)<input id="document-file" type="file" accept=".pdf,application/pdf" required></label>
-            <div class="wide"><button class="primary" type="submit">Ajouter le PDF</button></div>
-          </form>
-          <p id="documents-message" role="status"></p>
-          <div id="documents-list" class="applications-list"></div>
-        </article>
-        </div>
-      </section>
-
-      <section id="premium-view" class="view">
-        <header class="view-intro"><span class="view-intro-eyebrow">VOTRE FORMULE</span><h2>Premium</h2><p>DÃ©couvrez les fonctionnalitÃ©s disponibles avec votre formule.</p></header>
-        <article class="panel">
-          <h2>Votre formule</h2>
-          <p id="premium-plan"></p>
-          <h3>Candidature Pro Premium Â· 14,99 CHF par mois</h3>
-          <p>Candidatures illimitÃ©es, CV Premium et outils avancÃ©s. Le tarif de rÃ©fÃ©rence reste de 14,99 CHF par mois. Les demandes et activations Premium sont actuellement traitÃ©es manuellement aprÃ¨s confirmation. Le site ne dÃ©clenche pas de paiement automatique et ne propose pas encore de rÃ©siliation en libre-service ; les modalitÃ©s applicables sont confirmÃ©es avant toute activation.</p>
-          <p id="premium-billing-status" role="status" aria-live="polite">VÃ©rification de votre abonnementâ€¦</p>
-          <div class="premium-billing-actions">
-            <button id="premium-checkout" class="primary" type="button" hidden>Sâ€™abonner Ã  Premium</button>
-            <button id="premium-portal" class="secondary" type="button" hidden>GÃ©rer mon abonnement</button>
-          </div>
-          <p id="premium-billing-note" class="muted">Le paiement test est rÃ©servÃ© aux administrateurs pendant la validation. Lâ€™activation publique suivra aprÃ¨s la configuration du compte de paiement.</p>
-        </article>
-      </section>
-      <section id="support-view" class="view">
-        <header class="view-intro"><span class="view-intro-eyebrow">BESOIN Dâ€™AIDE</span><h2>Support</h2><p>Signalez un problÃ¨me ou partagez une suggestion en quelques Ã©tapes.</p></header>
-        <article class="panel">
-          <h2>Contacter le support</h2>
-          <p>DÃ©crivez le problÃ¨me et indiquez lâ€™Ã©cran concernÃ©.</p>
-          <form id="support-report" class="profile-form">
-            <label class="wide">CatÃ©gorie<select name="category"><option>ProblÃ¨me technique</option><option>Suggestion</option><option>Autre</option></select></label>
-            <label class="wide">Titre<input name="title" required maxlength="180"></label>
-            <label class="wide">Description<textarea name="description" required maxlength="8000" rows="5"></textarea></label>
-            <label class="wide">Ã‰tapes pour reproduire le problÃ¨me<textarea name="steps" maxlength="5000" rows="3"></textarea></label>
-            <div class="wide"><button class="primary" type="submit">Envoyer le signalement</button></div>
-            <p id="support-report-status" role="status" class="wide"></p>
-          </form>
-        </article>
-      </section>
-
-      <section id="admin-view" class="view">
-        <header class="view-intro"><span class="view-intro-eyebrow">GESTION</span><h2>Administration</h2><p>AccÃ©dez aux vÃ©rifications, aux statistiques et aux outils de gestion.</p></header>
-        <article class="panel">
-          <h2>Administration</h2>
-          <label>Vue<select id="admin-mode"><option value="blacklist">Liste noire</option><option value="audit">Historique</option><option value="statistics">Statistiques dâ€™usage</option><option value="online">Utilisateurs en ligne</option><option value="credits">CrÃ©dits fournisseurs</option><option value="job-market">Actualisation des offres</option><option value="contacts">Changements de contact</option><option value="invalid">E-mails incorrects</option><option value="verification">VÃ©rifications entreprises</option><option value="reports">Signalements</option><option value="users">Utilisateurs</option><option value="identity">Corrections dâ€™identitÃ©</option></select></label>
-          <div id="admin-user-controls" class="admin-filters" hidden><label>Rechercher un compte par e-mail<input id="admin-user-search" type="search" maxlength="254" autocomplete="off" placeholder="Adresse e-mail ou partie de lâ€™adresse"></label></div>
-          <div id="admin-credit-controls" class="admin-filters" hidden><label>PÃ©riode des crÃ©dits<input id="admin-credit-month" type="month" min="2000-01"></label><small>Sans mois sÃ©lectionnÃ© : tout lâ€™historique. Le regroupement mensuel utilise les dates du serveur (UTC).</small><button id="admin-credit-current" type="button" class="secondary compact">Ce mois</button><button id="admin-credit-all" type="button" class="secondary compact">Tout lâ€™historique</button></div>
-          <button type="button" class="secondary" id="admin-refresh">Actualiser</button>
-          <p id="admin-updated" class="muted"></p>
-          <p id="admin-status" role="status"></p>
-          <div id="admin-results" class="applications-list"></div>
-        </article>
-      </section>
-      <section id="settings-view" class="view">
-        <header class="view-intro"><span class="view-intro-eyebrow">PRÃ‰FÃ‰RENCES</span><h2>ParamÃ¨tres</h2><p>GÃ©rez votre compte, vos connexions et la sauvegarde de vos donnÃ©es.</p></header>
-        <article class="panel">
-          <div class="panel-head"><h2>Mon compte</h2></div>
-          <p id="settings-account"></p>
-          <button class="secondary" data-view-link="profile">Modifier mon profil</button>
-          <button id="password-change-open" class="secondary" type="button">Modifier mon mot de passe</button>
-          <button id="password-recovery-send" class="secondary" type="button">Recevoir un lien de rÃ©cupÃ©ration par e-mail</button>
-          <p>Le lien est envoyÃ© Ã  lâ€™adresse de votre compte Candidature Pro. Ouvrez-le dans le mÃªme navigateur que celui utilisÃ© pour la demande.</p>
-          <p id="password-recovery-status" role="status"></p>
-        </article>
-        <article class="panel" aria-labelledby="account-delete-title">
-          <h2 id="account-delete-title">Supprimer mon compte</h2>
-          <p>Vous pouvez supprimer dÃ©finitivement votre compte Candidature Pro, vos candidatures, vos CV et vos connexions Gmail et Outlook. Cette action est irrÃ©versible. Vous pourrez ensuite crÃ©er un nouveau compte avec la mÃªme adresse e-mail.</p>
-          <p>Si vous disposez dâ€™un abonnement Premium actif, vÃ©rifiez sa rÃ©siliation avant de supprimer votre compte : la suppression du compte ne garantit pas lâ€™arrÃªt dâ€™une facturation externe.</p>
-          <button id="account-delete-open" class="secondary" type="button">Supprimer dÃ©finitivement mon compte</button>
-          <p id="account-delete-status" role="status" aria-live="polite"></p>
-        </article>
-        <article class="panel" aria-labelledby="backup-title">
-          <h2 id="backup-title">Sauvegarde de mes donnÃ©es</h2>
-          <p>Lâ€™archive ZIP contient vos dossiers, vos variantes de CV et vos PDF rÃ©utilisables. Conservez-la dans un emplacement privÃ©.</p>
-          <button id="backup-export" type="button" class="secondary">TÃ©lÃ©charger ma sauvegarde</button>
-          <label>Restaurer une sauvegarde crÃ©Ã©e avec ce compte<input id="backup-file" type="file" accept=".zip,application/zip"></label>
-          <p>La restauration ajoute les Ã©lÃ©ments manquants et conserve les Ã©lÃ©ments dÃ©jÃ  prÃ©sents. Lâ€™identitÃ©, lâ€™abonnement et la connexion Gmail sont gÃ©rÃ©s par votre compte. Un ancien fil Gmail peut ne plus Ãªtre disponible aprÃ¨s la restauration dâ€™un dossier supprimÃ©.</p>
-          <p id="backup-preview" role="status"></p>
-          <button id="backup-restore" type="button" class="secondary" hidden disabled>Ajouter les Ã©lÃ©ments manquants</button>
-          <p id="backup-status" role="status"></p>
-        </article>
-        <article class="panel">
-          <div class="panel-head"><h2>Gmail</h2></div>
-          <p id="gmail-status" role="status"></p>
-          <button id="gmail-connect" class="secondary" hidden>Connecter Gmail</button>
-          <button id="gmail-disconnect" class="secondary" hidden>DÃ©connecter Gmail</button>
-          <button id="settings-check" class="secondary" type="button">VÃ©rifier la connexion</button>
-          <ul id="settings-check-results" aria-live="polite" hidden></ul>
-        </article>
-        <article class="panel">
-          <div class="panel-head"><h2>Outlook</h2></div>
-          <p>Connectez Outlook pour envoyer vos candidatures depuis votre compte Microsoft. Au contrÃ´le final, choisissez Gmail ou Outlook comme expÃ©diteur.</p>
-          <p id="outlook-status" role="status"></p>
-          <button id="outlook-connect" class="secondary" type="button" hidden>Connecter Outlook</button>
-          <button id="outlook-disconnect" class="secondary" type="button" hidden>DÃ©connecter Outlook</button>
-        </article>
-      </section>
-    </main>
-  </div>
-
-  <dialog id="account-delete-dialog" aria-labelledby="account-delete-dialog-title">
-    <form id="account-delete-form">
-      <h2 id="account-delete-dialog-title">Confirmer la suppression du compte</h2>
-      <p>Cette opÃ©ration est dÃ©finitive et efface vos donnÃ©es personnelles Candidature Pro. Pour confirmer, saisissez <strong>SUPPRIMER</strong>.</p>
-      <label for="account-delete-confirmation">Confirmation</label>
-      <input id="account-delete-confirmation" autocomplete="off" required placeholder="SUPPRIMER">
-      <p id="account-delete-dialog-status" role="alert"></p>
-      <div class="batch-actions">
-        <button id="account-delete-cancel" class="secondary" type="button">Annuler</button>
-        <button id="account-delete-submit" type="submit" disabled>Supprimer mon compte</button>
-      </div>
-    </form>
-  </dialog>
-  <dialog id="document-preview-dialog" aria-labelledby="document-preview-title">
-    <h2 id="document-preview-title">AperÃ§u PDF</h2>
-    <iframe id="document-preview-frame" title="AperÃ§u du document PDF"></iframe>
-    <form method="dialog" class="batch-actions">
-      <a id="document-preview-download" class="secondary compact">TÃ©lÃ©charger</a>
-      <button class="secondary compact">Fermer</button>
-    </form>
-  </dialog>
-
-  <dialog id="cv-dialog" aria-label="AperÃ§u du CV">
-    <article id="cv-preview"></article>
-    <form method="dialog" class="cv-actions">
-      <button type="button" class="primary" id="cv-print">Imprimer / enregistrer en PDF</button>
-      <button class="secondary">Fermer</button>
-    </form>
-  </dialog>
-
-  <dialog id="reply-dialog" aria-labelledby="reply-title">
-    <form method="dialog">
-      <h2 id="reply-title">RÃ©ponses Gmail</h2>
-      <div id="reply-content" role="status" tabindex="0"></div>
-      <details id="reply-editor" hidden>
-        <summary>PrÃ©parer une rÃ©ponse</summary>
-        <label for="reply-draft">Votre message</label>
-        <textarea id="reply-draft" rows="6" maxlength="12000"></textarea>
-        <div class="reply-actions">
-          <button id="reply-send" type="button" class="primary" hidden>Confirmer lâ€™envoi de la rÃ©ponse</button>
-          <button id="reply-copy" type="button" class="secondary">Copier le texte</button>
-        </div>
-        <p id="reply-editor-status" role="status"></p>
-      </details>
-      <div class="reply-actions">
-        <button id="reply-consent" type="button" class="secondary" hidden>Autoriser la lecture dans Candidature Pro</button>
-        <a id="reply-gmail" class="secondary" target="_blank" rel="noopener noreferrer" hidden>Ouvrir le fil dans Gmail</a>
-        <button class="primary" autofocus>Fermer</button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="application-edit-dialog" aria-labelledby="application-edit-title">
-    <form id="application-edit-form">
-      <h2 id="application-edit-title">Modifier la candidature</h2>
-      <label>Entreprise<input name="company" required maxlength="200"></label>
-      <label>Poste recherchÃ©<input name="job" maxlength="200"></label>
-      <label>Ville<input name="city" maxlength="150"></label>
-      <label>E-mail de contact<input name="email" type="email" maxlength="254"></label>
-      <p id="application-edit-status" role="status"></p>
-      <div class="batch-actions">
-        <button type="submit" class="primary compact">Enregistrer</button>
-        <button type="button" id="application-propose-email" class="secondary compact">Proposer lâ€™e-mail Ã  lâ€™administration</button>
-        <button type="button" id="application-edit-close" class="secondary compact">Fermer</button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="tracking-details-dialog" aria-labelledby="tracking-details-title">
-    <form id="tracking-details-form">
-      <h2 id="tracking-details-title">Modifier le suivi</h2>
-      <label>Statut<select name="status" required>
-        <option value="sent">EnvoyÃ©e</option>
-        <option value="reply_received">RÃ©ponse reÃ§ue</option>
-        <option value="interview">Entretien</option>
-        <option value="accepted">AcceptÃ©e</option>
-        <option value="rejected">RefusÃ©e</option>
-      </select></label>
-      <label>Note interne<textarea name="notes" rows="5" maxlength="5000"></textarea></label>
-      <p id="tracking-details-status" role="status"></p>
-      <div class="batch-actions">
-        <button type="submit" class="primary compact">Enregistrer</button>
-        <button type="button" id="tracking-details-close" class="secondary compact">Fermer</button>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog id="followup-dialog" aria-labelledby="followup-title">
-    <form id="followup-form">
-      <h2 id="followup-title">Relances en lot</h2>
-      <p>VÃ©rifiez le destinataire et le texte de chaque relance.</p>
-      <div id="followup-drafts"></div>
-      <p id="followup-status" role="status"></p>
-      <button id="followup-confirm" class="primary" type="submit">Envoyer les relances</button>
-      <button id="followup-close" class="secondary" type="button">Fermer</button>
-    </form>
-  </dialog>
-
-  <dialog id="batch-dialog" aria-labelledby="batch-title">
-    <form id="batch-form">
-      <h2 id="batch-title">Confirmer lâ€™envoi groupÃ©</h2>
-      <ul id="batch-recipients"></ul>
-      <p id="batch-quota" role="status"></p>
-      <p id="batch-status" role="status"></p>
-      <button class="primary" id="batch-confirm" type="submit">Envoyer les dossiers</button>
-      <button class="secondary" id="batch-cancel" type="button">Fermer</button>
-    </form>
-  </dialog>
-
-  <dialog id="send-dialog" aria-labelledby="send-title">
-    <form id="send-form">
-      <h2 id="send-title">PrÃ©parer lâ€™envoi</h2>
-      <p id="send-recipient"></p>
-      <label id="send-provider-label">Envoyer avec<select id="send-provider"><option value="gmail">Gmail</option><option value="outlook">Outlook</option></select></label>
-      <p id="batch-progress" hidden></p>
-      <label>Objet<input id="send-subject" maxlength="120" required></label>
-      <label>Message<textarea id="send-message" rows="8" maxlength="12000" required></textarea></label>
-      <label>CV, lettre et justificatifs en PDF (8 fichiers, 10 Mo au total)<input id="send-files" type="file" accept=".pdf,application/pdf" multiple></label>
-      <label>Ajouter un PDF de mes documents<select id="send-library"><option value="">SÃ©lectionner un document</option></select></label>
-      <button id="send-add-document" class="secondary" type="button" disabled>Ajouter le PDF</button>
-      <button id="send-selected-documents" class="secondary" type="button" hidden></button>
-      <ul id="send-document-list" class="send-document-list" aria-label="Documents ajoutÃ©s depuis la bibliothÃ¨que" hidden></ul>
-      <details id="send-ai">
-        <summary>PrÃ©parer une lettre avec lâ€™IA</summary>
-        <label>Description de lâ€™offre<textarea id="send-ai-offer" maxlength="6000" rows="3"></textarea></label>
-        <div class="batch-actions">
-          <button id="send-ai-profile" class="secondary compact" type="button">Reprendre mes compÃ©tences et langues</button>
-          <label>CV enregistrÃ©<select id="send-ai-variant"><option value="">Choisir un CV</option></select></label>
-          <button id="send-ai-use-variant" class="secondary compact" type="button">Reprendre le contenu du CV</button>
-        </div>
-        <p id="send-ai-source-status" role="status"></p>
-        <label>ExpÃ©rience et compÃ©tences pertinentes<textarea id="send-ai-cv" maxlength="4000" rows="3"></textarea></label>
-        <button id="send-ai-generate" class="secondary" type="button">GÃ©nÃ©rer la lettre</button>
-      </details>
-      <section id="send-review" hidden tabindex="-1" aria-label="AperÃ§u du message">
-        <h3 id="send-preview-subject"></h3>
-        <p id="send-preview-message"></p>
-        <p id="send-preview-files"></p>
-        <button id="send-edit" class="secondary" type="button">Modifier</button>
-      </section>
-      <p id="send-status" role="status"></p>
-      <button id="send-save-draft" class="secondary" type="button">Conserver le brouillon dans cet onglet</button>
-      <button id="send-submit" class="primary" type="submit">ContrÃ´le final</button>
-      <button id="send-skip" class="secondary" type="button" hidden>Passer ce dossier</button>
-      <button id="send-cancel" class="secondary" type="button">Fermer</button>
-    </form>
-  </dialog>
-
-  <dialog id="job-company-dialog" aria-labelledby="job-company-heading">
-    <form id="job-company-form">
-      <h2 id="job-company-heading">ComplÃ©ter lâ€™employeur</h2>
-      <p id="job-company-title"></p>
-      <p>Lâ€™annonce ne prÃ©cise pas clairement lâ€™entreprise. VÃ©rifiez son nom sur la page source avant de crÃ©er le dossier.</p>
-      <a id="job-company-source" href="#" target="_blank" rel="noopener noreferrer">VÃ©rifier lâ€™annonce</a>
-      <label>Nom de lâ€™entreprise<input id="job-company-name" type="text" maxlength="200" required autocomplete="organization"></label>
-      <p id="job-company-status" role="status"></p>
-      <div class="batch-actions"><button id="job-company-submit" class="primary" type="submit">CrÃ©er le dossier</button>
-        <button id="job-company-cancel" class="secondary" type="button">Annuler</button></div>
-    </form>
-  </dialog>
-
-  <dialog id="login-dialog">
-    <form id="login-form">
-      <button type="button" id="close-login" class="close" aria-label="Fermer">Ã—</button>
-      <span class="dialog-logo">CP</span>
-      <h2 id="auth-title">Connexion</h2>
-      <p id="auth-description">Retrouvez votre compte Candidature Pro et gÃ©rez vos candidatures depuis le site.</p>
-      <div class="auth-modes" aria-label="Connexion ou inscription"><button id="auth-mode-signin" type="button" class="secondary compact" aria-pressed="true">Se connecter</button><button id="auth-mode-signup" type="button" class="secondary compact" aria-pressed="false">CrÃ©er un compte</button></div>
-      <label>Adresse e-mail<input id="email" type="email" autocomplete="email" required></label>
-      <label>Mot de passe<input id="password" type="password" autocomplete="current-password" required></label>
-      <label id="signup-confirm-wrapper" hidden>Confirmer le mot de passe<input id="signup-confirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" disabled></label>
-      <p id="signup-notice" class="auth-notice" hidden>Votre compte commence avec 3 recherches gratuites par mois au total, entre les recherches dâ€™entreprises et les recherches Internet. La confirmation de votre e-mail est nÃ©cessaire. Consultez la <a href="../privacy.html" target="_blank" rel="noopener noreferrer">politique de confidentialitÃ©</a>.</p>
-      <button id="password-forgot" type="button" class="secondary">Mot de passe oubliÃ© ?</button>
-      <button id="signup-resend" type="button" class="secondary" hidden>Renvoyer le message de confirmation</button>
-      <div id="login-message" class="message" role="status"></div>
-      <button id="login-submit" class="primary full" type="submit">Se connecter</button>
-      <button id="microsoft-signin" class="secondary full" type="button">Continuer avec Microsoft</button>
-      <small>Vos identifiants sont transmis directement au service d'authentification sÃ©curisÃ© de Candidature Pro.</small>
-    </form>
-  </dialog>
-
-  <dialog id="password-dialog" aria-labelledby="password-dialog-title">
-    <form id="password-form" class="profile-form">
-      <h2 id="password-dialog-title" class="wide">Modifier mon mot de passe</h2>
-      <p id="password-account" class="wide"></p>
-      <label class="wide">Nouveau mot de passe<input id="password-new" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
-      <label class="wide">Confirmer le nouveau mot de passe<input id="password-confirm" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
-      <p id="password-status" role="status" class="wide"></p>
-      <div class="wide batch-actions"><button id="password-save" type="submit" class="primary">Enregistrer le nouveau mot de passe</button>
-        <button id="password-close" type="button" class="secondary">Fermer</button></div>
-    </form>
-  </dialog>
-
-  <script src="config.js"></script>
-  <script src="backup.js?v=20261118"></script>
-  <script src="pdf-import.js?v=20261118"></script>
-  <script src="cv-import.js?v=20261118"></script>
-  <script src="admin-tools.js?v=20261118"></script>
-  <script src="cv-word.js?v=20261126-cv-studio"></script>
-  <script src="cv-render.js?v=20261126-cv-studio"></script>
-  <script src="account-signup.js?v=20261118"></script>
-  <script src="app.js?v=20261207-company-search-freshness"></script>
-<script src="documents-navigation.js?v=20261122"></script>
-<script src="cv-progressive.js?v=20261123-escape-scope"></script>
-</body>
-</html>
+YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éíÛ]ûÕ:-jZ.¶›­–)Ş³SÂFö7G—R‡FÖÃà£Æ‡FÖÂÆæsÒ&g"#à£Æ†VCà¢ÆÖWFæÖSÒ'&VfW'&W""6öçFVçCÒ&æò×&VfW'&W"#à¢ÆÖWF6†'6WCÒ'WFbÓ‚#à¢ÆÖWFæÖSÒ'f–Ww÷'B"6öçFVçCÒ'v–GFƒÖFWf–6R×v–GF‚Æ–æ—F–Â×66ÆSÓ#à¢ÆÖWFæÖSÒ'&ö&÷G2"6öçFVçCÒ&æö–æFW‚ÆföÆÆ÷r#à¢ÆÖWFæÖSÒ'F†VÖRÖ6öÆ÷""6öçFVçCÒ"3V###b#à¢ÆÖWFæÖSÒ&FW67&—F–öâ"6öçFVçCÒ$6æF–FGW&R&òVâÆ–væR¢&V6†W&6†W¢Â,:—&W¢ÂVçf÷–W¢WB7V—fW¢f÷26æF–FGW&W2â#à¢ÆÆ–æ²&VÃÒ&6æöæ–6Â"‡&VcÒ&‡GG3¢òö6æF–FGW&W&òæ6‚öò#à¢ÇF—FÆSä6æF–FGW&R&ò(	BW76RVâÆ–væSÂ÷F—FÆSà¢ÆÆ–æ²&VÃÒ'7G–ÆW6†VWB"‡&VcÒ&æ773÷cÓ##c#bÖ7b×&VÖ—VÒÖ–FVçF—G’#à£Âö†VCà£Æ&öG“à¢ÆÖ–â–CÒ&wVW7BÖ†öÖR"6Æ73Ò&wVW7BÖ†öÖR#à¢Æ6Æ73Ò&'&æB"‡&VcÒ"ââò#ãÇ7â6Æ73Ò&Æövò#ä5Â÷7ããÇ7ãä6æF–FGW&R&óÂ÷7ããÂöà¢ÆF—b6Æ73Ò&wVW7BÖ6öçFVçB#à¢Ç6Æ73Ò&wVW7BÖ¶–6¶W"#äW76R6æF–FCÂ÷à¢Æƒå&WG&÷WfW¢f÷26æF–FGW&W2ãÂöƒà¢Çä6öææV7FW¢×f÷W2÷W"&WG&÷WfW"f÷2&V6†W&6†W2Âf÷2Fö7VÖVçG2WBÆR7V—f’FRf÷26æF–FGW&W2ãÂ÷à¢Æ'WGFöâ–CÒ&wVW7B×6–vçW"6Æ73Ò'&–Ö'’"G—SÒ&'WGFöâ#ä7,:–W"Vâ6ö×FRw&GV—CÂö'WGFöãà¢Æ'WGFöâ–CÒ&wVW7BÖÆöv–â"6Æ73Ò'6V6öæF'’"G—SÒ&'WGFöâ#å6R6öææV7FW#Âö'WGFöãà¢Æ‡&VcÒ"ââò#äL:–6÷Wg&—"6æF–FGW&R&óÂöà¢ÂöF—cà¢ÂöÖ–ãà ¢ÆF—b6Æ73Ò&×6†VÆÂ"†–FFVãà¢Æ6–FR–CÒ&Ö–â×6–FV&""6Æ73Ò'6–FV&""&–ÖÆ&VÃÒ$æf–vF–öâ&–æ6—ÆR#à¢Æ6Æ73Ò&'&æB"‡&VcÒ"ââò#ãÇ7â6Æ73Ò&Æövò#ä5Â÷7ããÇ7ãä6æF–FGW&R&óÂ÷7ããÂöà¢Ææcà¢Æ'WGFöâ6Æ73Ò&æbÖ—FVÒ7F—fR"FF×f–WsÒ&F6†&ö&B"&–Ö7W'&VçCÒ'vR#ãÇ7ãî(È#Â÷7ãä67VV–ÃÂö'WGFöãà¢Æ'WGFöâ6Æ73Ò&æbÖ—FVÒ"FF×f–WsÒ&6ö×æ–W2#ãÇ7ãî(ÉSÂ÷7ãäVçG&W&—6W3Âö'WGFöãà¢Æ'WGFöâ6Æ73Ò&æbÖ—FVÒ"FF×f–WsÒ&¦ö'2#ãÇ7ãî)jCÂ÷7ãå÷7FW2÷WfW'G3Âö'WGFöãà¢Æ'WGFöâ6Æ73Ò&æbÖ—FVÒ"FF×f–WsÒ&Æ–6F–öç2#ãÇ7ãî)È“Â÷7ãä6æF–FGW&W3Âö'WGFöãà¢Æ'WGFöâ6Æ73Ò&æbÖ—FVÒ"FF×f–WsÒ'G&6¶–ær#ãÇ7â&–Ö†–FFVãÒ'G'VR#î){sÂ÷7ãå7V—f’Ç7â–CÒ'G&6¶–ær×Vç&VBÖ&FvR"†–FFVããÂ÷7ããÂö'WGFöãà¢Æ'WGFöâ6Æ73Ò&æbÖ—FVÒ"FF×f–WsÒ'&öf–ÆR#ãÇ7ãî)zóÂ÷7ãäÖöâ&öf–ÃÂö'WGFöãà¢Æ'WGFöâ6Æ73Ò&æbÖ—FVÒ"FF×f–WsÒ&Fö7VÖVçG2#ãÇ7ãî)kÂ÷7ãäFö7VÖVçG3Âö'WGFöãà¢Æ'WGFöâ6Æ73Ò&æbÖ—FVÒ"FF×f–WsÒ&FÖ–â"–CÒ&FÖ–âÖæb"†–FFVãäFÖ–æ—7G&F–öãÂö'WGFöãà¢Âöæcà¢ÆF—b6Æ73Ò'6–FV&"Ö&÷GFöÒ#à¢ÆF—b6Æ73Ò'Æâ#ãÇ6ÖÆÃädõ$ÕTÄR5ETTÄÄSÂ÷6ÖÆÃãÇ7G&öær–CÒ&7W'&VçB×Æâ#ål:—&–f–6F–öî(
+cÂ÷7G&öæsãÇ7â–CÒ'ÆâÖFWF–Â#ål:—&–f–6F–öâFW2G&ö—G2GR6ö×FSÂ÷7ããÂöF—cà¢Æ'WGFöâ6Æ73Ò&æbÖ—FVÒ"FF×f–WsÒ'&VÖ—VÒ#ãÇ7â&–Ö†–FFVãÒ'G'VR#î)ˆcÂ÷7ãå&VÖ—VÓÂö'WGFöãà¢Æ'WGFöâ6Æ73Ò&æbÖ—FVÒ"FF×f–WsÒ'7W÷'B#ãÇ7â&–Ö†–FFVãÒ'G'VR#ãóÂ÷7ãå7W÷'CÂö'WGFöãà¢Æ'WGFöâ6Æ73Ò&æbÖ—FVÒ"FF×f–WsÒ'6WGF–æw2#ãÇ7ãî)©“Â÷7ãå&Ü:‡G&W3Âö'WGFöãà¢Æ'WGFöâ–CÒ'6–vâÖ÷WB"6Æ73Ò&æbÖ—FVÒFævW""†–FFVããÇ7ãî(j£Â÷7ãäL:–6öææW†–öãÂö'WGFöãà¢ÂöF—cà¢Âö6–FSà¢Æ'WGFöâ6Æ73Ò'6–FV&"×67&–Ò"G—SÒ&'WGFöâ"&–ÖÆ&VÃÒ$fW&ÖW"ÆRÖVçR"†–FFVããÂö'WGFöãà ¢ÆÖ–ãà¢Æ†VFW"6Æ73Ò'F÷&"#à¢Æ'WGFöâ–CÒ&ÖVçR×FövvÆR"6Æ73Ò&ÖVçR×FövvÆR"&–ÖÆ&VÃÒ$÷Wg&—"ÆRÖVçR"&–Ö6öçG&öÇ3Ò&Ö–â×6–FV&""&–ÖW‡æFVCÒ&fÇ6R#î)‹Âö'WGFöãà¢ÆF—cãÇ7G&öær–CÒ'vR×F—FÆR#åF&ÆVRFR&÷&CÂ÷7G&öæsãÇ6ÖÆÂ–CÒ&66÷VçBÖÆ&VÂ#äW76R6æF–FCÂ÷6ÖÆÃãÇ6ÖÆÂ–CÒ&7F—fR×6W76–öâ×7FGW2"&öÆSÒ'7FGW2"†–FFVããÂ÷6ÖÆÃãÂöF—cà¢Æ'WGFöâ–CÒ&÷VâÖÆöv–â"6Æ73Ò'&–Ö'’#å6R6öææV7FW#Âö'WGFöãà¢Âö†VFW#à ¢Ç6V7F–öâ–CÒ&F6†&ö&B"6Æ73Ò'f–Wr7F—fR#à¢ÆF—b6Æ73Ò'vVÆ6öÖR#à¢ÆF—cãÇ7â6Æ73Ò&W–V'&÷r#ådõE$R$T4„U$4„RBtTÕÄô“Â÷7ããÆƒ#ä&öæ¦÷W"Ç7â–CÒ&f—'7BÖæÖR#ï	ù³Â÷7ããÂöƒ#ãÇå,:—&W¢ÂVçf÷–W¢WB7V—fW¢f÷26æF–FGW&W2FWV—2Vâ6WVÂW76RãÂ÷ãÂöF—cà¢Æ'WGFöâ6Æ73Ò'&–Ö'’"FF×f–WrÖÆ–æ³Ò&6ö×æ–W2#â²&V6†W&6†W"FW2VçG&W&—6W3Âö'WGFöãà¢ÂöF—cà¢ÆF—b6Æ73Ò'7FG2#à¢Æ'F–6ÆSãÇ7ãä6æF–FGW&W26ö×F&–Æ—<:–W3Â÷7ããÇ7G&öær–CÒ'7FB×6VçB#î(	CÂ÷7G&öæsãÇ6ÖÆÂ–CÒ&ÖöçF†Ç’×V÷FÖFWF–Â#ä6RÖö—3Â÷6ÖÆÃãÂö'F–6ÆSà¢Æ'F–6ÆSãÇ7ãå,:—öç6W2æöâÇVW3Â÷7ããÇ7G&öær–CÒ'7FB×&WÆ–W2#î(	CÂ÷7G&öæsãÆ'WGFöâ–CÒ&F6†&ö&B×Vç&VB"G—SÒ&'WGFöâ"6Æ73Ò'6V6öæF'’6ö×7B#åfö—"ÆW2,:—öç6W3Âö'WGFöããÂö'F–6ÆSà¢Æ'F–6ÆSãÇ7ãå&VÆæ6W2&öw&ÖÜ:–W3Â÷7ããÇ7G&öær–CÒ'7FBÖföÆÆ÷wW2#ãÂ÷7G&öæsãÆ'WGFöâ–CÒ&F6†&ö&BÖföÆÆ÷wW2"G—SÒ&'WGFöâ"6Æ73Ò'6V6öæF'’6ö×7B#åfö—"ÆW2&VÆæ6W3Âö'WGFöããÂö'F–6ÆSà¢Æ'F–6ÆSãÇ7ãäVçG&WF–Vç3Â÷7ããÇ7G&öær–CÒ'7FBÖ–çFW'f–Ww2#ãÂ÷7G&öæsãÆ'WGFöâ–CÒ&F6†&ö&BÖ–çFW'f–Ww2"G—SÒ&'WGFöâ"6Æ73Ò'6V6öæF'’6ö×7B#åfö—"ÆW2VçG&WF–Vç3Âö'WGFöããÂö'F–6ÆSà¢ÂöF—cà¢ÆF—b6Æ73Ò&F6†&ö&BÖw&–B#à¢Æ'F–6ÆR6Æ73Ò'æVÂ#ãÆF—b6Æ73Ò'æVÂÖ†VB#ãÆF—cãÇ6ÖÆÃå$ô4„”äR8•DSÂ÷6ÖÆÃãÆƒ#ä6öÖÖVæ6W¢f÷G&R&V6†W&6†SÂöƒ#ãÂöF—cãÇ7â6Æ73Ò&&FvR#äæ÷WfVSÂ÷7ããÂöF—cãÇä6†ö—6—76W¢Vâ6V7FWW"WBVæRf–ÆÆRâ6æF–FGW&R&òf÷W2–FW&Vç7V—FR:,:—&W"ÆW2F÷76–W'2FL:—2ãÂ÷ãÆ'WGFöâ6Æ73Ò'6V6öæF'’"FF×f–WrÖÆ–æ³Ò&6ö×æ–W2#åG&÷WfW"FW2VçG&W&—6W3Âö'WGFöããÂö'F–6ÆSà¢Æ'F–6ÆR6Æ73Ò'æVÂ6†V6¶Æ—7B#à¢ÆF—b6Æ73Ò'æVÂÖ†VB#ãÆƒ#å,:—&F–öâGR6ö×FSÂöƒ#ãÇ7â–CÒ'6WGW×&öw&W72"&öÆSÒ'7FGW2#î(	CÂ÷7ããÂöF—cà¢ÆF—b6Æ73Ò&6†V6²FöæR#ãÆ’&–Ö†–FFVãÒ'G'VR#î)É3Âö“ãÇ7ããÆ#ä6ö×FR6æF–FGW&R&óÂö#ãÇ6ÖÆÃå6W76–öâ÷WfW'FSÂ÷6ÖÆÃãÂ÷7ããÂöF—cà¢ÆF—b6Æ73Ò&6†V6²"FF×6WGWÒ'&öf–ÆR#ãÆ’&–Ö†–FFVãÒ'G'VR#ã#Âö“ãÇ7ããÆ#å&öf–ÃÂö#ãÇ6ÖÆÃãÂ÷6ÖÆÃãÂ÷7ããÆ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò'6V6öæF'’6ö×7B"FF×f–WrÖÆ–æ³Ò'&öf–ÆR#ä÷Wg&—#Âö'WGFöããÂöF—cà¢ÆF—b6Æ73Ò&6†V6²"FF×6WGWÒ&7b#ãÆ’&–Ö†–FFVãÒ'G'VR#ã3Âö“ãÇ7ããÆ#ä5cÂö#ãÇ6ÖÆÃãÂ÷6ÖÆÃãÂ÷7ããÆ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò'6V6öæF'’6ö×7B"FF×f–WrÖÆ–æ³Ò&Fö7VÖVçG2#ä÷Wg&—#Âö'WGFöããÂöF—cà¢ÆF—b6Æ73Ò&6†V6²"FF×6WGWÒ&vÖ–Â#ãÆ’&–Ö†–FFVãÒ'G'VR#ãCÂö“ãÇ7ããÆ#ävÖ–ÃÂö#ãÇ6ÖÆÃãÂ÷6ÖÆÃãÂ÷7ããÆ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò'6V6öæF'’6ö×7B"FF×f–WrÖÆ–æ³Ò'6WGF–æw2#ä÷Wg&—#Âö'WGFöããÂöF—cà¢Âö'F–6ÆSà¢ÂöF—cà¢Â÷6V7F–öãà ¢Ç6V7F–öâ–CÒ&¦ö'2×f–Wr"6Æ73Ò'f–Wr#à¢Æ†VFW"6Æ73Ò'f–WrÖ–çG&ò#ãÇ7â6Æ73Ò'f–WrÖ–çG&òÖW–V'&÷r#äU…Äõ$U#Â÷7ããÆƒ#å÷7FW2÷WfW'G3Âöƒ#ãÇä6öç7VÇFW¢ÆW2öfg&W2,:–l:—&Væ<:–W2WBff–æW¢Æ&V6†W&6†R6VÆöâf÷G&RÜ:—F–W"WBf÷G&R,:–v–öâãÂ÷ãÂö†VFW#à¢Æ'F–6ÆR6Æ73Ò'æVÂ¦ö'2×6V&6‚×æVÂ#à¢ÆF—b6Æ73Ò'æVÂÖ†VB#à¢ÆF—cãÇ6ÖÆÃäÔ$4Œ8’DRÎ(	”TÕÄô’5T•54SÂ÷6ÖÆÃãÆƒ#åG&÷WfW"Vâ÷7FR÷WfW'CÂöƒ#ãÂöF—cà¢Æ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò'6V6öæF'’6ö×7B"FF×f–WrÖÆ–æ³Ò&6ö×æ–W2#å&WF÷W"W‚VçG&W&—6W3Âö'WGFöãà¢ÂöF—cà¢Æf÷&Ò–CÒ&¦ö'2×6V&6‚Öf÷&Ò"6Æ73Ò&¦ö'2×6V&6‚Öf÷&Ò#à¢ÆÆ&VÃäÜ:—F–W"÷RÖ÷BÖ6Ì:“Æ–çWB–CÒ&¦ö'2×VW'’"G—SÒ'6V&6‚"Ö†ÆVæwFƒÒ##"Æ6V†öÆFW#Ò$W‚â76—7FçBÂ6†VffWW"Â:–GV6FWW"#ãÂöÆ&VÃà¢ÆÆ&VÃåf–ÆÆR÷R,:–v–öãÆ–çWB–CÒ&¦ö'2Ö6—G’"G—SÒ'6V&6‚"Ö†ÆVæwFƒÒ##"Æ6V†öÆFW#Ò$W‚âvVì:‡fR"fÇVSÒ$vVì:‡fR#ãÂöÆ&VÃà¢ÆÆ&VÃä6L:–v÷&–RFR&V6†W&6†P¢Ç6VÆV7B–CÒ&¦ö'2×6V7F÷"#à¢Æ÷F–öâfÇVSÒ"#åF÷W2ÆW26V7FWW'3Âö÷F–öãà¢Æ÷F–öãäFÖ–æ—7G&F–öâò'W&VSÂö÷F–öãà¢Æ÷F–öãäWFöÖö&–ÆSÂö÷F–öãà¢Æ÷F–öãä&çVRò77W&æ6SÂö÷F–öãà¢Æ÷F–öãä6öÖÖW&6RòfVçFSÂö÷F–öãà¢Æ÷F–öãä6öç7G'V7F–öâò,:'F–ÖVçCÂö÷F–öãà¢Æ÷F–öãä7,:†6†W2òWF—FRVæfæ6SÂö÷F–öãà¢Æ÷F–öãì8–GV6F–öâòf÷&ÖF–öãÂö÷F–öãà¢Æ÷F–öãäŒ;GFVÆÆW&–SÂö÷F–öãà¢Æ÷F–öãä–ÖÖö&–Æ–W#Âö÷F–öãà¢Æ÷F–öãä–æGW7G&–Rò&öGV7F–öãÂö÷F–öãà¢Æ÷F–öãä–æf÷&ÖF—VRòFV6†æöÆöv–SÂö÷F–öãà¢Æ÷F–öãäÆöv—7F—VRòG&ç7÷'CÂö÷F–öãà¢Æ÷F–öãäæWGF÷–vRòVçG&WF–VãÂö÷F–öãà¢Æ÷F–öãå&W7FW&F–öãÂö÷F–öãà¢Æ÷F–öãå6çL:“Âö÷F–öãà¢Æ÷F–öãå<:–7W&—L:“Âö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃà¢Æ'WGFöâ–CÒ&¦ö'2×6V&6‚×7V&Ö—B"6Æ73Ò'&–Ö'’"G—SÒ'7V&Ö—B#å&V6†W&6†W#Âö'WGFöãà¢Æ'WGFöâ–CÒ&¦ö'2×6fR×6V&6‚"6Æ73Ò'6V6öæF'’"G—SÒ&'WGFöâ#äÜ:–Ö÷&—6W"6W2f–ÇG&W27W"6WB&V–ÃÂö'WGFöãà¢Æ'WGFöâ–CÒ&¦ö'2ÖÆöB×6V&6‚"6Æ73Ò'6V6öæF'’"G—SÒ&'WGFöâ#å,:—F&Æ—"ÖW2f–ÇG&W3Âö'WGFöãà¢Ç–CÒ&¦ö'2×6fVB×6V&6‚×7FGW2"&öÆSÒ'7FGW2"6Æ73Ò'v–FR#äf–ÇG&W26öç6W'l:—2Væ—VVÖVçB7W"6WB&V–Â6’f÷W26†ö—6—76W¢FRÆW2Ü:–Ö÷&—6W"â2Væ6÷&RFR7W'fV–ÆÆæ6RWFöÖF—VRãÂ÷à¢ÆÆ&VÂ6Æ73Ò&¦ö'2×&V6VçB×FövvÆR#ãÆ–çWB–CÒ&¦ö'2×&V6VçBÖöæÇ’"G—SÒ&6†V6¶&÷‚"6†V6¶VCâ&—f–Ì:–v–W"ÆW2ææöæ6W2&WG&÷Wl:–W2Fç2ÆW23FW&æ–W'2¦÷W'2†L:–6ö6†W¢÷W"6öç7VÇFW"W76’ÆW2öfg&W2æ6–VææW2ÂFöçBÆF—7öæ–&–Æ—L:’W7B–æ6W'F–æR“ÂöÆ&VÃà¢ÆÆ&VÂ6Æ73Ò&¦ö'2×&V6VçB×FövvÆR#ãÆ–çWB–CÒ&¦ö'2Ö¶æ÷vâÖV×Æ÷–W"ÖöæÇ’"G—SÒ&6†V6¶&÷‚"6†V6¶VCâff–6†W"6WVÆVÖVçBÆW2öfg&W2fV2VâV×Æ÷–WW"–FVçF–fœ:“ÂöÆ&VÃà¢Âöf÷&Óà¢Âö'F–6ÆSà¢Æ'F–6ÆR6Æ73Ò'æVÂÆ–6F–öç2×æVÂ#à¢Æƒ#åÆFVf÷&ÖW2N(	–V×Æö’Vâ7V—76SÂöƒ#à¢Çä÷Wg&W¢Æ&V6†W&6†R7W"VæRÆFVf÷&ÖR6ç2WF–Æ—6W"FR7,:–F—B6æF–FGW&R&òãÂ÷à¢ÆF—b–CÒ&¦ö"×ÆFf÷&×2"6Æ73Ò&&F6‚Ö7F–öç2#ãÂöF—cà¢Âö'F–6ÆSà¢Æ'F–6ÆR6Æ73Ò'æVÂ¦ö'2×&W7VÇG2×æVÂ#à¢ÆF—b6Æ73Ò'æVÂÖ†VB#ãÆF—cãÇ6ÖÆÃäääôä4U2,8”l8•$Tä<8”U3Â÷6ÖÆÃãÆƒ#å,:—7VÇFG3Âöƒ#ãÂöF—cãÇ7â–CÒ&¦ö'2×&W7VÇG2Ö6÷VçB#ãöfg&SÂ÷7ããÂöF—cà¢ÆF—b–CÒ&¦ö'2ÖÖW76vR"6Æ73Ò&Æ—7BÖÖW76vR"&öÆSÒ'7FGW2#ä6†&vVÖVçBFW2ææöæ6W2,:–l:—&Væ<:–W>(
+cÂöF—cà¢ÆF—b–CÒ&¦ö'2×&W7VÇG2"6Æ73Ò&¦ö'2×&W7VÇG2#ãÂöF—cà¢Âö'F–6ÆSà¢Â÷6V7F–öãà ¢Ç6V7F–öâ–CÒ&6ö×æ–W2×f–Wr"6Æ73Ò'f–Wr#à¢Æ†VFW"6Æ73Ò'f–WrÖ–çG&ò#ãÇ7â6Æ73Ò'f–WrÖ–çG&òÖW–V'&÷r#å$T4„U$4„U#Â÷7ããÆƒ#äVçG&W&—6W3Âöƒ#ãÇåG&÷WfW¢FW2V×Æ÷–WW'2Vâ7V—76RWBl:—&–f–W¢ÆWW'26ö÷&Föæì:–W2fçBFR,:—&W"VæR6æF–FGW&RãÂ÷ãÂö†VFW#à¢Æ'F–6ÆR6Æ73Ò'æVÂ6ö×ç’×6V&6‚×æVÂ#à¢ÆF—b6Æ73Ò'æVÂÖ†VB#à¢ÆF—cãÇ6ÖÆÃå$T4„U$4„R”åDU$äUB<8”5U$•<8”SÂ÷6ÖÆÃãÆƒ#åG&÷WfW"FW2VçG&W&—6W3Âöƒ#ãÂöF—cà¢Æ'WGFöâG—SÒ&'WGFöâ"–CÒ&÷VâÖÆÂÖ¦ö'2"6Æ73Ò'6V6öæF'’6ö×7B#åfö—"F÷W2ÆW2÷7FW2÷WfW'G3Âö'WGFöãà¢ÂöF—cà¢Æf÷&Ò–CÒ&6ö×ç’×6V&6‚Öf÷&Ò"6Æ73Ò&6ö×ç’×6V&6‚Öf÷&Ò#à¢ÆÆ&VÃå6V7FWW"N(	–7F—f—L:¢Ç6VÆV7B–CÒ&6ö×ç’×6V7F÷"#à¢Æ÷F–öâfÇVSÒ"#åF÷W2ÆW26V7FWW'3Âö÷F–öãà¢Æ÷F–öâfÇVSÒ$Æöv—7F—VRòG&ç7÷'B#äÆöv—7F—VRòG&ç7÷'CÂö÷F–öãà¢Æ÷F–öâfÇVSÒ$7,:†6†RòWF—FRVæfæ6R#ä7,:†6†RòWF—FRVæfæ6SÂö÷F–öãà¢Æ÷F–öâfÇVSÒ$vVæ6RN(	––çL:—&–Òò&V7'WFVÖVçB#ävVæ6RN(	––çL:—&–Òò&V7'WFVÖVçCÂö÷F–öãà¢Æ÷F–öâfÇVSÒ$Œ;GFVÆÆW&–R#äŒ;GFVÆÆW&–SÂö÷F–öãà¢Æ÷F–öâfÇVSÒ%&W7FW&F–öâ#å&W7FW&F–öãÂö÷F–öãà¢Æ÷F–öâfÇVSÒ%6çL:’#å6çL:“Âö÷F–öãà¢Æ÷F–öâfÇVSÒ,8–GV6F–öâòf÷&ÖF–öâ#ì8–GV6F–öâòf÷&ÖF–öãÂö÷F–öãà¢Æ÷F–öâfÇVSÒ$WFöÖö&–ÆR#äWFöÖö&–ÆSÂö÷F–öãà¢Æ÷F–öâfÇVSÒ$–ÖÖö&–Æ–W"#ä–ÖÖö&–Æ–W#Âö÷F–öãà¢Æ÷F–öâfÇVSÒ$–æf÷&ÖF—VR#ä–æf÷&ÖF—VSÂö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃà¢ÆÆ&VÃåf–ÆÆSÆ–çWB–CÒ&6ö×ç’Ö6—G’"G—SÒ'FW‡B"fÇVSÒ$vVì:‡fR"Ö†ÆVæwFƒÒ##"&WV—&VCãÂöÆ&VÃà¢ÆÆ&VÃå&–öà¢Ç6VÆV7B–CÒ&6ö×ç’×&F—W2#à¢Æ÷F–öâfÇVSÒ##ã¶ÓÂö÷F–öãà¢Æ÷F–öâfÇVSÒ###ã#¶ÓÂö÷F–öãà¢Æ÷F–öâfÇVSÒ#3"6VÆV7FVCã3¶ÓÂö÷F–öãà¢Æ÷F–öâfÇVSÒ#S#ãS¶ÓÂö÷F–öãà¢Æ÷F–öâfÇVSÒ##ã¶ÓÂö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃà¢Æ'WGFöâ–CÒ&6ö×ç’×6V&6‚×7V&Ö—B"6Æ73Ò'&–Ö'’"G—SÒ'7V&Ö—B#å&V6†W&6†W#Âö'WGFöãà¢Âöf÷&Óà¢ÆF—b6Æ73Ò'6V&6‚Öfö÷B#ãÇ7ãäg&VR¢2&V6†W&6†W2öÖö—2RF÷FÂ(
+"&VÖ—VÒ¢6ç2V÷F–æF—f–GVVÂâÆW2&V6†W&6†W2–çFW&æWB&W7FVçB6÷VÖ—6W2R'VFvWB'F|:’FR7,:–F—G2öÖö—2ãÂ÷7ããÇ7G&öær–CÒ&6ö×ç’×6V&6‚×6÷W&6R#ãÂ÷7G&öæsãÂöF—cà¢Ç6Æ73Ò'6V&6‚ÖGG&–'WF–öâ#å,:—7VÇFG2|:–öw&†—VW2¢Æ‡&VcÒ&‡GG3¢ò÷wwrævVö–g’æ6öÒò"F&vWCÒ%ö&Ææ²"&VÃÒ&æö÷VæW"æ÷&VfW'&W"#å÷vW&VB'’vVö–g“Âöâ+rÆ‡&VcÒ&‡GG3¢ò÷wwræ÷Vç7G&VWFÖæ÷&rö6÷—&–v‡B"F&vWCÒ%ö&Ææ²"&VÃÒ&æö÷VæW"æ÷&VfW'&W"#ì*’÷Vå7G&VWDÖ6öçG&–'WF÷'3ÂöãÂ÷à¢Âö'F–6ÆSà¢Æ'F–6ÆR6Æ73Ò'æVÂ6ö×ç’×&W7VÇG2×æVÂ#à¢ÆF—b6Æ73Ò'æVÂÖ†VB#ãÆF—cãÇ6ÖÆÃå,8•5TÅDE3Â÷6ÖÆÃãÆƒ#äVçG&W&—6W2G&÷Wl:–W3Âöƒ#ãÂöF—cãÇ7â–CÒ&6ö×ç’×&W7VÇG2Ö6÷VçB#ã,:—7VÇFCÂ÷7ããÂöF—cà¢ÆF—b–CÒ&6ö×ç’×6V&6‚ÖÖW76vR"6Æ73Ò&Æ—7BÖÖW76vR"&öÆSÒ'7FGW2#äÆæ6W¢VæR&V6†W&6†R÷W"6öÖÖVæ6W"ãÂöF—cà¢ÆF—b–CÒ&6ö×ç’×&W7VÇG2"6Æ73Ò&6ö×ç’×&W7VÇG2#ãÂöF—cà¢Âö'F–6ÆSà¢Â÷6V7F–öãà ¢Ç6V7F–öâ–CÒ&Æ–6F–öç2×f–Wr"6Æ73Ò'f–Wr#à¢Æ†VFW"6Æ73Ò'f–WrÖ–çG&ò#ãÇ7â6Æ73Ò'f–WrÖ–çG&òÖW–V'&÷r#å,8•$U#Â÷7ããÆƒ#ä6æF–FGW&W3Âöƒ#ãÇä7,:–W¢VâF÷76–W"Â&WG&÷WfW¢f÷2'&÷V–ÆÆöç2WB,:—&W¢f÷2Vçfö—2FWV—2Vâ6WVÂVæG&ö—BãÂ÷ãÂö†VFW#à¢ÆF—b6Æ73Ò&Æ–6F–öç2ÖÆ–÷WB#à¢Æ'F–6ÆR6Æ73Ò'æVÂÆ–6F–öâÖf÷&Ò×æVÂ#à¢ÆF—b6Æ73Ò'æVÂÖ†VB#ãÆF—cãÇ6ÖÆÃääõUdTÄÄR4äD”DEU$SÂ÷6ÖÆÃãÆƒ#ä¦÷WFW"VâF÷76–W#Âöƒ#ãÂöF—cãÇ7â6Æ73Ò&&FvR#äVâÆ–væSÂ÷7ããÂöF—cà¢Æf÷&Ò–CÒ&Æ–6F–öâÖf÷&Ò"6Æ73Ò&Æ–6F–öâÖf÷&Ò#à¢ÆÆ&VÃäVçG&W&—6SÆ–çWB–CÒ&Æ–6F–öâÖ6ö×ç’"G—SÒ'FW‡B"Ö†ÆVæwFƒÒ##"&WV—&VCãÂöÆ&VÃà¢ÆÆ&VÃå÷7FR&V6†W&6Œ:“Æ–çWB–CÒ&Æ–6F–öâÖ¦ö""G—SÒ'FW‡B"Ö†ÆVæwFƒÒ###ãÂöÆ&VÃà¢ÆÆ&VÃåf–ÆÆSÆ–çWB–CÒ&Æ–6F–öâÖ6—G’"G—SÒ'FW‡B"Ö†ÆVæwFƒÒ#S#ãÂöÆ&VÃà¢ÆÆ&VÃäRÖÖ–ÂFR6öçF7CÆ–çWB–CÒ&Æ–6F–öâÖVÖ–Â"G—SÒ&VÖ–Â"Ö†ÆVæwFƒÒ##SB#ãÂöÆ&VÃà¢ÆÆ&VÂ6Æ73Ò'v–FR#å7FGW@¢Ç6VÆV7B–CÒ&Æ–6F–öâ×7FGW2#à¢Æ÷F–öâfÇVSÒ&G&gB#ä'&÷V–ÆÆöãÂö÷F–öãà¢Æ÷F–öâfÇVSÒ'&VG’#å,:§FR:Vçf÷–W#Âö÷F–öãà¢Æ÷F–öâfÇVSÒ'6VçB#äVçf÷œ:–SÂö÷F–öãà¢Æ÷F–öâfÇVSÒ'&WÇ•÷&V6V—fVB#å,:—öç6R&\:wVSÂö÷F–öãà¢Æ÷F–öâfÇVSÒ&–çFW'f–Wr#äVçG&WF–VãÂö÷F–öãà¢Æ÷F–öâfÇVSÒ&66WFVB#ä66WL:–SÂö÷F–öãà¢Æ÷F–öâfÇVSÒ'&V¦V7FVB#å&VgW<:–SÂö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃà¢ÆÆ&VÂ6Æ73Ò'v–FR#ãÆ–çWB–CÒ&Æ–6F–öâÖG&gBÖ÷BÖ–â"G—SÒ&6†V6¶&÷‚#â6öç6W'fW"WFöÖF—VVÖVçB6Rf÷&×VÆ—&R7W"6WB&V–Â§W7^(	œ:6öâVç&Vv—7G&VÖVçB‡7Fö6¶vRÆö6ÂÂæöâ6†–fg,:’“ÂöÆ&VÃà¢ÆF—b6Æ73Ò'v–FR#ãÆ'WGFöâ–CÒ&Æ–6F–öâÖ6ÆV"ÖÆö6ÂÖG&gB"6Æ73Ò'6V6öæF'’6ö×7B"G—SÒ&'WGFöâ#äVff6W"ÆR'&÷V–ÆÆöâÆö6ÃÂö'WGFöããÇ–CÒ&Æ–6F–öâÖÆö6ÂÖG&gBÖÖW76vR"&öÆSÒ'7FGW2#ãÂ÷ãÂöF—cà¢ÆF—b–CÒ&Æ–6F–öâÖÖW76vR"6Æ73Ò'&öf–ÆRÖÖW76vRv–FR"&öÆSÒ'7FGW2#ãÂöF—cà¢ÆF—b6Æ73Ò'v–FR#ãÆ'WGFöâ–CÒ&Æ–6F–öâ×7V&Ö—B"6Æ73Ò'&–Ö'’"G—SÒ'7V&Ö—B#ä¦÷WFW"Æ6æF–FGW&SÂö'WGFöããÂöF—cà¢Âöf÷&Óà¢Âö'F–6ÆSà¢Æ'F–6ÆR6Æ73Ò'æVÂÆ–6F–öç2×æVÂ#à¢ÆF—b6Æ73Ò'æVÂÖ†VB#à¢ÆF—cãÇ6ÖÆÃådõ2Dõ54”U%3Â÷6ÖÆÃãÆƒ#ä6æF–FGW&W2Vç&Vv—7G,:–W3Âöƒ#ãÂöF—cà¢ÆÆ&VÂ6Æ73Ò&–æÆ–æR×FövvÆR#ãÆ–çWB–CÒ'6†÷rÖ†–FFVâÖÆ–6F–öç2"G—SÒ&6†V6¶&÷‚#âfö—"ÆW2Ö7\:–W3ÂöÆ&VÃà¢ÂöF—cà¢ÆÆ&VÃå&V6†W&6†W"VâF÷76–W#Æ–çWB–CÒ&Æ–6F–öç2×6V&6‚"G—SÒ'6V&6‚"Æ6V†öÆFW#Ò$VçG&W&—6RÂ÷7FRÂf–ÆÆR÷RRÖÖ–Â#ãÂöÆ&VÃà¢ÆÆ&VÃäf–ÇG&W"ÆW2F÷76–W'0¢Ç6VÆV7B–CÒ&Æ–6F–öç2Öf–ÇFW"#à¢Æ÷F–öâfÇVSÒ"#åF÷W3Âö÷F–öããÆ÷F–öâfÇVSÒ&G&gB#ä'&÷V–ÆÆöç3Âö÷F–öãà¢Æ÷F–öâfÇVSÒ'&VG’#å,:§FW2:Vçf÷–W#Âö÷F–öããÆ÷F–öâfÇVSÒ'6VçB#äVçf÷œ:–W2WB7V—f–W3Âö÷F–öãà¢Â÷6VÆV7Cà¢ÂöÆ&VÃà¢ÆF—b6Æ73Ò&&F6‚Ö7F–öç2#à¢Æ'WGFöâG—SÒ&'WGFöâ"–CÒ&&F6‚×6VÆV7B"6Æ73Ò'6V6öæF'’6ö×7B#å<:–ÆV7F–öææW"ÆW2F÷76–W'2,:§G2ff–6Œ:—3Âö'WGFöãà¢Æ'WGFöâG—SÒ&'WGFöâ"–CÒ&&F6‚×7F'B"6Æ73Ò'&–Ö'’6ö×7B"F—6&ÆVCå,:—&W"Æ<:–ÆV7F–öãÂö'WGFöãà¢ÂöF—cà¢ÆF—b–CÒ&Æ–6F–öç2ÖÖW76vR"6Æ73Ò&Æ—7BÖÖW76vR"&öÆSÒ'7FGW2#ãÂöF—cà¢ÆF—b–CÒ&Æ–6F–öç2ÖÆ—7B"6Æ73Ò&Æ–6F–öç2ÖÆ—7B#ãÂöF—cà¢Âö'F–6ÆSà¢ÂöF—cà¢Â÷6V7F–öãà ¢Ç6V7F–öâ–CÒ'G&6¶–ær×f–Wr"6Æ73Ò'f–Wr#à¢Æ†VFW"6Æ73Ò'f–WrÖ–çG&ò#ãÇ7â6Æ73Ò'f–WrÖ–çG&òÖW–V'&÷r#å5T•e$SÂ÷7ããÆƒ#å7V—f’FW26æF–FGW&W3Âöƒ#ãÇä6öç7VÇFW¢ÆW2,:—öç6W2ÂÆW2&VÆæ6W2WBÆW2VçG&WF–Vç2Æœ:—2:f÷2F÷76–W'2ãÂ÷ãÂö†VFW#à¢Æ'F–6ÆR6Æ73Ò'æVÂÆ–6F–öç2×æVÂ#à¢ÆF—b6Æ73Ò'æVÂÖ†VB#à¢Æƒ#å7V—f’FW26æF–FGW&W3Âöƒ#à¢Æ'WGFöâ6Æ73Ò'6V6öæF'’6ö×7B"FF×f–WrÖÆ–æ³Ò&Æ–6F–öç2#åfö—"ÆW2F÷76–W'3Âö'WGFöãà¢ÂöF—cà¢Æ'WGFöâ–CÒ'&Vg&W6‚×&WÆ–W2"6Æ73Ò'6V6öæF'’6ö×7B#ä7GVÆ—6W"ÆW2RÖÖ–Ç2&\:wW3Âö'WGFöãà¢Æ'WGFöâ–CÒ&WF†÷&—¦R×&WÆ–W2"6Æ73Ò'6V6öæF'’6ö×7B"†–FFVãäWF÷&—6W"ÆR7V—f’vÖ–ÃÂö'WGFöãà¢Ç–CÒ'&WÆ–W2×7FGW2"&öÆSÒ'7FGW2#ãÂ÷à¢ÆF—b6Æ73Ò'G&6¶–ær×7FG2"&–ÖÆ&VÃÒ%,:—7VÜ:’GR7V—f’#à¢ÆF—cãÇ7ãäVçf÷œ:–W3Â÷7ããÇ7G&öær–CÒ'G&6¶–ær×6VçBÖ6÷VçB#î(	CÂ÷7G&öæsãÂöF—cà¢ÆF—cãÇ7ãå,:—öç6W2‡VÖ–æW3Â÷7ããÇ7G&öær–CÒ'G&6¶–ær×&WÇ’Ö6÷VçB#î(	CÂ÷7G&öæsãÂöF—cà¢ÆF—cãÇ7ãå,:—öç6W2WFöÖF—VW3Â÷7ããÇ7G&öær–CÒ'G&6¶–ærÖWFöÖF–2Ö6÷VçB#î(	CÂ÷7G&öæsãÂöF—cà¢ÆF—cãÇ7ãäVçG&WF–Vç3Â÷7ããÇ7G&öær–CÒ'G&6¶–ærÖ–çFW'f–WrÖ6÷VçB#î(	CÂ÷7G&öæsãÂöF—cà¢ÆF—cãÇ7ãå&VÆæ6W2:f—&SÂ÷7ããÇ7G&öær–CÒ'G&6¶–ærÖGVRÖ6÷VçB#î(	CÂ÷7G&öæsãÂöF—cà¢ÂöF—cà¢ÆF—b6Æ73Ò'G&6¶–ærÖf–ÇFW'2#à¢ÆÆ&VÃå&V6†W&6†W"VâF÷76–W#Æ–çWB–CÒ'G&6¶–ær×6V&6‚"G—SÒ'6V&6‚"Æ6V†öÆFW#Ò$VçG&W&—6R÷R÷7FR#ãÂöÆ&VÃà¢ÆÆ&VÃäf–ÇG&W"ÆR7V—f“Ç6VÆV7B–CÒ'G&6¶–ærÖf–ÇFW"#à¢Æ÷F–öâfÇVSÒ"#åF÷WFW3Âö÷F–öãà¢Æ÷F–öâfÇVSÒ'Vç&VB#å,:—öç6W2æöâÇVW3Âö÷F–öãà¢Æ÷F–öâfÇVSÒ&7F–öâ#ä7F–öç2&V6öÖÖæL:–W3Âö÷F–öãà¢Æ÷F–öâfÇVSÒ'v—F–ær#å6ç2,:—öç6SÂö÷F–öãà¢Æ÷F–öâfÇVSÒ&WFöÖF–2#å,:—öç6W2WFöÖF—VW3Âö÷F–öãà¢Æ÷F–öâfÇVSÒ'&WÇ’#äfV2,:—öç6SÂö÷F–öãà¢Æ÷F–öâfÇVSÒ&–çFW'f–Wr#äVçG&WF–Vç3Âö÷F–öãà¢Æ÷F–öâfÇVSÒ'66†VGVÆVB#å&VÆæ6W2&öw&ÖÜ:–W3Âö÷F–öãà¢Æ÷F–öâfÇVSÒ&GVR#å&VÆæ6W2:f—&SÂö÷F–öãà¢Æ÷F–öâfÇVSÒ'Væ6W'F–â#äVçfö—2:l:—&–f–W#Âö÷F–öãà¢Â÷6VÆV7CãÂöÆ&VÃà¢ÆÆ&VÂ6Æ73Ò&–æÆ–æR×FövvÆR#ãÆ–çWB–CÒ'G&6¶–ærÖ†–FFVâ"G—SÒ&6†V6¶&÷‚#âfö—"ÆW2F÷76–W'2Ö7\:—3ÂöÆ&VÃà¢ÂöF—cà¢ÆF—b6Æ73Ò&&F6‚Ö7F–öç2#à¢Æ'WGFöâ–CÒ&föÆÆ÷wW×6VÆV7BÖGVR"G—SÒ&'WGFöâ"6Æ73Ò'6V6öæF'’6ö×7B#å<:–ÆV7F–öææW"ÆW2&VÆæ6W2:f—&SÂö'WGFöãà¢Æ'WGFöâ–CÒ&föÆÆ÷wWÖ&F6‚"G—SÒ&'WGFöâ"6Æ73Ò'6V6öæF'’6ö×7B"F—6&ÆVCå,:—&W"ÆW2&VÆæ6W2<:–ÆV7F–öæì:–W3Âö'WGFöãà¢ÂöF—cà¢Æf÷&Ò–CÒ&föÆÆ÷wW×&W66†VGVÆR"6Æ73Ò'G&6¶–ærÖf–ÇFW'2"†–FFVãà¢ÆÆ&VÃäæ÷WfVÆÆRFFRFR&VÆæ6SÆ–çWBæÖSÒ&FFR"G—SÒ&FFR"&WV—&VCãÂöÆ&VÃà¢ÆÆ&VÃäL:–Æ’VçG&RÆW2&VÆæ6W2†¦÷W'2“Æ–çWBæÖSÒ&FVÆ’"G—SÒ&çVÖ&W""Ö–ãÒ#"ÖƒÒ#3cR"fÇVSÒ#"&WV—&VCãÂöÆ&VÃà¢ÆF—cãÆ'WGFöâG—SÒ'7V&Ö—B"6Æ73Ò'6V6öæF'’6ö×7B#å&W÷'FW"Æ<:–ÆV7F–öãÂö'WGFöããÂöF—cà¢Âöf÷&Óà¢Ç–CÒ&föÆÆ÷wW×6VÆV7F–öâ×7FGW2"&öÆSÒ'7FGW2#ãÂ÷à¢ÆF—b–CÒ'G&6¶–ærÖÖW76vR"6Æ73Ò&Æ—7BÖÖW76vR"&öÆSÒ'7FGW2#ãÂöF—cà¢ÆF—b–CÒ'G&6¶–ærÖÆ—7B"6Æ73Ò&Æ–6F–öç2ÖÆ—7B#ãÂöF—cà¢Âö'F–6ÆSà¢Â÷6V7F–öãà ¢Ç6V7F–öâ–CÒ'&öf–ÆR×f–Wr"6Æ73Ò'f–Wr#à¢Æ†VFW"6Æ73Ò'f–WrÖ–çG&ò#ãÇ7â6Æ73Ò'f–WrÖ–çG&òÖW–V'&÷r#ådõE$R4ôÕDSÂ÷7ããÆƒ#äÖöâ&öf–ÃÂöƒ#ãÇäv&FW¢f÷26ö÷&Föæì:–W2WBf÷G&R&6÷W'2:¦÷W"÷W",:—&W"f÷2Fö7VÖVçG2ãÂ÷ãÂö†VFW#à¢Æ'F–6ÆR6Æ73Ò'æVÂ&öf–ÆR×æVÂ#à¢ÆF—b6Æ73Ò'æVÂÖ†VB#à¢ÆF—cãÇ6ÖÆÃä”DTåD•L8’ER4äD”DCÂ÷6ÖÆÃãÆƒ#äÖöâ&öf–ÃÂöƒ#ãÂöF—cà¢Ç7â6Æ73Ò&&FvR#äFöæì:–W2<:–7W&—<:–W3Â÷7ãà¢ÂöF—cà¢Çä6W2–æf÷&ÖF–öç26W&öçBWF–Æ—<:–W2÷W",:—&W"f÷26æF–FGW&W2âf÷G&Rf÷&×VÆRWBf÷2G&ö—G2FR6ö×FRæR6öçB2ÖöF–f–&ÆW2FWV—26Rf÷&×VÆ—&RãÂ÷à¢Ç–CÒ'&öf–ÆRÖ–FVçF—G’×7FGW2"&öÆSÒ'7FGW2#ãÂ÷à¢Æf÷&Ò–CÒ'&öf–ÆRÖf÷&Ò"6Æ73Ò'&öf–ÆRÖf÷&Ò#à¢ÆÆ&VÃå,:–æöÓÆ–çWB–CÒ'&öf–ÆRÖf—'7BÖæÖR"&WV—&VBG—SÒ'FW‡B"Ö†ÆVæwFƒÒ#"WFö6ö×ÆWFSÒ&v—fVâÖæÖR#ãÂöÆ&VÃà¢ÆÆ&VÃäæöÓÆ–çWB–CÒ'&öf–ÆRÖÆ7BÖæÖR"&WV—&VBG—SÒ'FW‡B"Ö†ÆVæwFƒÒ#"WFö6ö×ÆWFSÒ&fÖ–Ç’ÖæÖR#ãÂöÆ&VÃà¢ÆÆ&VÂ6Æ73Ò'v–FR#äRÖÖ–ÂFR6æF–FGW&SÆ–çWB–CÒ'&öf–ÆRÖVÖ–Â"&WV—&VBG—SÒ&VÖ–Â"Ö†ÆVæwFƒÒ##SB"WFö6ö×ÆWFSÒ&VÖ–Â#ãÂöÆ&VÃà¢ÆÆ&VÃåL:–Ì:—†öæSÆ–çWBæÖSÒ'†öæR"G—SÒ'FVÂ"Ö†ÆVæwFƒÒ#c"WFö6ö×ÆWFSÒ'FVÂ#ãÂöÆ&VÃà¢ÆÆ&VÃåf–ÆÆSÆ–çWBæÖSÒ&6—G’"Ö†ÆVæwFƒÒ#S"WFö6ö×ÆWFSÒ&FG&W72ÖÆWfVÃ"#ãÂöÆ&VÃà¢ÆÆ&VÂ6Æ73Ò'v–FR#äÜ:—F–W'2&V6†W&6Œ:—3ÇFW‡F&VæÖSÒ&FW6—&VEö¦ö'2"&÷w3Ò#""Ö†ÆVæwFƒÒ##ãÂ÷FW‡F&VãÂöÆ&VÃà¢ÆÆ&VÂ6Æ73Ò'v–FR#ä6ö×:—FVæ6W3ÇFW‡F&VæÖSÒ'6¶–ÆÇ2"&÷w3Ò#2"Ö†ÆVæwFƒÒ#3#ãÂ÷FW‡F&VãÂöÆ&VÃà¢ÆÆ&VÂ6Æ73Ò'v–FR#äÆæwVW3ÇFW‡F&VæÖSÒ&ÆæwVvW2"&÷w3Ò#""Ö†ÆVæwFƒÒ##ãÂ÷FW‡F&VãÂöÆ&VÃà¢ÆF—b–CÒ'&öf–ÆRÖÖW76vR"6Æ73Ò'&öf–ÆRÖÖW76vRv–FR"&öÆSÒ'7FGW2#ãÂöF—cà¢ÆF—b6Æ73Ò'v–FR#ãÆ'WGFöâ–CÒ'&öf–ÆR×7V&Ö—B"6Æ73Ò'&–Ö'’"G—SÒ'7V&Ö—B#äVç&Vv—7G&W#Âö'WGFöããÂöF—cà¢Âöf÷&Óà¢ÆFWF–Ç2–CÒ&–FVçF—G’Ö6†ævR×æVÂ"†–FFVãà¢Ç7VÖÖ'“äFVÖæFW"VæR6÷'&V7F–öâFRÎ(	––FVçF—L:“Â÷7VÖÖ'“à¢ÇäÎ(	––FVçF—L:’7GVVÆÆR&W7FRWF–Æ—<:–R§W7^(	œ:ÆfÆ–FF–öâFRÎ(	–FÖ–æ—7G&F–öâãÂ÷à¢Æf÷&Ò–CÒ&–FVçF—G’Ö6†ævRÖf÷&Ò"6Æ73Ò'&öf–ÆRÖf÷&Ò#à¢ÆÆ&VÃäæ÷WfVR,:–æöÓÆ–çWBæÖSÒ&f—'7B"&WV—&VBÖ†ÆVæwFƒÒ#"WFö6ö×ÆWFSÒ&v—fVâÖæÖR#ãÂöÆ&VÃà¢ÆÆ&VÃäæ÷WfVRæöÓÆ–çWBæÖSÒ&Æ7B"&WV—&VBÖ†ÆVæwFƒÒ#"WFö6ö×ÆWFSÒ&fÖ–Ç’ÖæÖR#ãÂöÆ&VÃà¢ÆÆ&VÂ6Æ73Ò'v–FR#äæ÷WfVÂRÖÖ–ÂFR6æF–FGW&SÆ–çWBæÖSÒ&VÖ–Â"G—SÒ&VÖ–Â"&WV—&VBÖ†ÆVæwFƒÒ##SB"WFö6ö×ÆWFSÒ&VÖ–Â#ãÂöÆ&VÃà¢ÆÆ&VÂ6Æ73Ò'v–FR#äÖ÷F–bFRÆ6÷'&V7F–öãÇFW‡F&VæÖSÒ'&V6öâ"&WV—&VBÖ–æÆVæwFƒÒ#"Ö†ÆVæwFƒÒ##"&÷w3Ò#2#ãÂ÷FW‡F&VãÂöÆ&VÃà¢ÆF—b6Æ73Ò'v–FR#ãÆ'WGFöâG—SÒ'7V&Ö—B"6Æ73Ò'6V6öæF'’#äVçf÷–W"ÆFVÖæFRFR6÷'&V7F–öãÂö'WGFöããÂöF—cà¢Âöf÷&Óà¢Ç–CÒ&–FVçF—G’Ö6†ævR×7FGW2"&öÆSÒ'7FGW2#ãÂ÷à¢ÂöFWF–Ç3à¢Âö'F–6ÆSà¢Â÷6V7F–öãà ¢Ç6V7F–öâ–CÒ&Fö7VÖVçG2×f–Wr"6Æ73Ò'f–Wr#à¢Æ†VFW"6Æ73Ò&Fö7VÖVçG2Ö†öÖRÖ†VB#à¢Ç7â6Æ73Ò&Fö7VÖVçG2Ö†öÖRÖW–V'&÷r#äÔôâU54RDô5TÔTåE3Â÷7ãà¢Æƒ#åVR6÷V†—FW¢×f÷W2f—&RóÂöƒ#à¢Çä6†ö—6—76W¢VæR7F–öââÆW2WG&W2÷WF–Ç2&W7FVçBF—7öæ–&ÆW2:F÷WBÖöÖVçBãÂ÷à¢Âö†VFW#à¢ÆF—b6Æ73Ò&Fö7VÖVçG2×7v—F6†W""&öÆSÒ&w&÷W"&–ÖÆ&VÃÒ%VR6÷V†—FW¢×f÷W2f—&RFç2Fö7VÖVçG2ò#à¢Æ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò&Fö7VÖVçG2×7v—F6‚7F—fR"FFÖFö7VÖVçG2×F#Ò&7b"&–×&W76VCÒ'G'VR#ãÇ7â6Æ73Ò&Fö7VÖVçG2×7v—F6‚Ö–6öâ"&–Ö†–FFVãÒ'G'VR#î)ÈãÂ÷7ããÇ7â6Æ73Ò&Fö7VÖVçG2×7v—F6‚Ö6÷’#ãÇ7G&öæsä7,:–W"÷RÖöF–f–W"Vâ5cÂ÷7G&öæsãÇ7ãä6†ö—6—"VâÖöL:†ÆRÂ:–7&—&RWBVç&Vv—7G&W#Â÷7ããÂ÷7ããÇ7â6Æ73Ò&Fö7VÖVçG2×7v—F6‚Ö'&÷r"&–Ö†–FFVãÒ'G'VR#î(£Â÷7ããÂö'WGFöãà¢Æ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò&Fö7VÖVçG2×7v—F6‚"FFÖFö7VÖVçG2×F#Ò&f–ÆW2"&–×&W76VCÒ&fÇ6R#ãÇ7â6Æ73Ò&Fö7VÖVçG2×7v—F6‚Ö–6öâ"&–Ö†–FFVãÒ'G'VR#î)jCÂ÷7ããÇ7â6Æ73Ò&Fö7VÖVçG2×7v—F6‚Ö6÷’#ãÇ7G&öæså&WG&÷WfW"ÖW2f–6†–W'3Â÷7G&öæsãÇ7ãä5bÂÆWGG&W2ÂF—Ì;FÖW2WB6W'F–f–6G3Â÷7ããÂ÷7ããÇ7â6Æ73Ò&Fö7VÖVçG2×7v—F6‚Ö'&÷r"&–Ö†–FFVãÒ'G'VR#î(£Â÷7ããÂö'WGFöãà¢Æ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò&Fö7VÖVçG2×7v—F6‚"FFÖFö7VÖVçG2×F#Ò&æÇ—6—2"&–×&W76VCÒ&fÇ6R#ãÇ7â6Æ73Ò&Fö7VÖVçG2×7v—F6‚Ö–6öâ"&–Ö†–FFVãÒ'G'VR#î)ÊcÂ÷7ããÇ7â6Æ73Ò&Fö7VÖVçG2×7v—F6‚Ö6÷’#ãÇ7G&öæsål:—&–f–W"WBÜ:–Æ–÷&W"Ööâ5cÂ÷7G&öæsãÇ7ãä6öç6V–Ç2WBæÇ—6RGR6öçFVçSÂ÷7ããÂ÷7ããÇ7â6Æ73Ò&Fö7VÖVçG2×7v—F6‚Ö'&÷r"&–Ö†–FFVãÒ'G'VR#î(£Â÷7ããÂö'WGFöãà¢ÂöF—cà¢Ç6Æ73Ò&Fö7VÖVçG2×7v—F6‚Ö†–çB"–CÒ&Fö7VÖVçG2×7v—F6‚Ö†–çB"&öÆSÒ'7FGW2#ä7,:–W¢Vâ5b÷RÖöF–f–W¢Vâ5bL:–¬:Vç&Vv—7G,:’ãÂ÷à¢ÆF—bFFÖFö7VÖVçG2×æVÃÒ&7b#à¢Æ†VFW"6Æ73Ò&7b×7GVF–òÖ†W&ò#à¢ÆF—cãÇ7â6Æ73Ò&7b×7GVF–òÖ¶–6¶W"#äDTÄ”U"5b+r4äD”DEU$R$óÂ÷7ããÆƒ#åVâ5bV’f÷W2&W76VÖ&ÆRãÂöƒ#ãÇå&76VÖ&ÆW¢f÷2W‡:—&–Væ6W2Â6†ö—6—76W¢VæR,:—6VçFF–öâWBf÷–W¢ÆR,:—7VÇFBfçBFRÎ(	–Vçf÷–W"ãÂ÷ãÂöF—cà¢Ç7â6Æ73Ò&7b×7GVF–òÖ†W&òÖÖ&²"&–Ö†–FFVãÒ'G'VR#ä5cÂ÷7ãà¢Âö†VFW#à¢Ææb6Æ73Ò&7b×7GVF–òÖæb"&–ÖÆ&VÃÒ%6V7F–öç2FR7,:–F–öâGR5b#à¢Æ‡&VcÒ"67bÖÖöFVÇ2#å,:—6VçFF–öãÂöãÆ‡&VcÒ"67bÖ–FVçF—G’#ä–FVçF—L:“ÂöãÆ‡&VcÒ"67b×7F÷'’#å&6÷W'3ÂöãÆ‡&VcÒ"67bÖf–æ—6‚#äf–æÆ—6W#Âöà¢Âöæcà¢Æ'F–6ÆR6Æ73Ò'æVÂ7b×7GVF–ò×æVÂ#à¢ÆF—b6Æ73Ò&7b×7GVF–ò×6V7F–öâÖ†VB#ãÇ7â6Æ73Ò&7b×7GVF–ò×6V7F–öâÖ–6öâ"&–Ö†–FFVãÒ'G'VR#î)ÊcÂ÷7ããÆF—cãÆƒ#ä7,:–W"f÷G&R5b:—FR":—FSÂöƒ#ãÇä6†ö—6—76W¢VâÖöL:†ÆRÂ&V×Æ—76W¢f÷2–æf÷&ÖF–öç2ÂV—2L:–Ì:–6†&vW¢f÷G&R5bVâDbãÂ÷ãÂöF—cãÂöF—cà¢Ç6Æ73Ò&7b×7F'BÖ†–çB#äæ÷WfVR5bò6öÖÖVæ6W¢"6†ö—6—"VâÖöL:†ÆRÂV—2&Vç6V–væW¢f÷G&R–FVçF—L:’WBf÷G&R&6÷W'2âf÷W2÷W'&W¢fö—"ÆR,:—7VÇFB:G&ö—FRãÂ÷à¢ÆFWF–Ç26Æ73Ò&7bÖ–×÷'BÖ6öÆÆ6–&ÆR#ãÇ7VÖÖ'“ä®(	–’L:–¬:Vâ5b¢,:–7W:—&W"6öâ6öçFVçRFWV—2VâDbÂv÷&B÷RE…CÂ÷7VÖÖ'“à¢Æf–VÆG6WB6Æ73Ò&7b×FbÖ–×÷'B#ãÆÆVvVæCä–×÷'FW"Vâ5bDbÂv÷&B÷RE…CÂöÆVvVæCà¢ÇäÆÆV7GW&R>(	–VffV7GVRFç2f÷G&Ræf–vFWW"âÆRf–6†–W"&W7FR7W"f÷G&R&V–ÂVæFçB6WGFRÆV7GW&RâÆ&–&Æ–÷FŒ:‡VRFRœ:†6W2¦ö–çFW266WFRÆW2DbâÆW266ç26ç2FW‡FR<:–ÆV7F–öææ&ÆRì:–6W76—FVçBVæR6—6–RÖçVVÆÆRãÂ÷à¢ÆÆ&VÃä5bDbÂDô5‚÷RE…BƒÖòÖ†–×VÒ²#vW2÷W"VâDb“Æ–çWB–CÒ&7b×FbÖf–ÆR"G—SÒ&f–ÆR"66WCÒ"çFbÂæFö7‚ÂçG‡BÆÆ–6F–öâ÷FbÆÆ–6F–öâ÷fæBæ÷Vç†ÖÆf÷&ÖG2Ööff–6VFö7VÖVçBçv÷&G&ö6W76–ævÖÂæFö7VÖVçBÇFW‡B÷Æ–â#ãÂöÆ&VÃà¢Æ'WGFöâ–CÒ&7b×FbÖ6æ6VÂ"G—SÒ&'WGFöâ"6Æ73Ò'6V6öæF'’"†–FFVãäæçVÆW"ÆÆV7GW&SÂö'WGFöãà¢Ç–CÒ&7b×Fb×7FGW2"&öÆSÒ'7FGW2#ãÂ÷à¢ÆF—b–CÒ&7b×Fb×&Wf–Wr"†–FFVãà¢ÆÆ&VÃåFW‡FRW‡G&—B:&VÆ—&RWB:<:–ÆV7F–öææW#ÇFW‡F&V–CÒ&7b×Fb×FW‡B"&÷w3Ò#‚"Ö†ÆVæwFƒÒ#3#ãÂ÷FW‡F&VãÂöÆ&VÃà¢Æ'WGFöâ–CÒ&7bÖ–×÷'BÖFWFV7B"G—SÒ&'WGFöâ"6Æ73Ò'6V6öæF'’#äL:—FV7FW"ÆW2'V'&—VW2GR5cÂö'WGFöãà¢Æf–VÆG6WB–CÒ&7bÖ–×÷'B×6V7F–öç2"†–FFVããÆÆVvVæCå'V'&—VW2&÷÷<:–W2:&VÆ—&SÂöÆVvVæCà¢Çå6WVÆW2ÆW2'V'&—VW26ö6Œ:–W26W&öçB¦÷WL:–W2:Æ7V—FRGR6öçFVçR7GVVÂâÆRæöÒÂÆRF—G&RÂÆW26ö÷&Föæì:–W2WBÆ†÷FòGRf÷&×VÆ—&R&W7FVçB–æ6†æ|:—2ãÂ÷à¢ÆF—b6Æ73Ò&7bÖ–×÷'B×&÷÷6Â#ãÆÆ&VÃãÆ–çWBG—SÒ&6†V6¶&÷‚"–CÒ&7bÖ–×÷'B×7VÖÖ'’Ö6†V6²#â&öf–ÃÂöÆ&VÃãÆÆ&VÃåFW‡FR&÷÷<:’(	B&öf–ÃÇFW‡F&V–CÒ&7bÖ–×÷'B×7VÖÖ'’"&÷w3Ò#2"Ö†ÆVæwFƒÒ###ãÂ÷FW‡F&VãÂöÆ&VÃãÂöF—cà¢ÆF—b6Æ73Ò&7bÖ–×÷'B×&÷÷6Â#ãÆÆ&VÃãÆ–çWBG—SÒ&6†V6¶&÷‚"–CÒ&7bÖ–×÷'BÖW‡W&–Væ6RÖ6†V6²#âW‡:—&–Væ6W3ÂöÆ&VÃãÆÆ&VÃåFW‡FR&÷÷<:’(	BW‡:—&–Væ6W3ÇFW‡F&V–CÒ&7bÖ–×÷'BÖW‡W&–Væ6R"&÷w3Ò#R"Ö†ÆVæwFƒÒ#c#ãÂ÷FW‡F&VãÂöÆ&VÃãÂöF—cà¢ÆF—b6Æ73Ò&7bÖ–×÷'B×&÷÷6Â#ãÆÆ&VÃãÆ–çWBG—SÒ&6†V6¶&÷‚"–CÒ&7bÖ–×÷'BÖVGV6F–öâÖ6†V6²#âf÷&ÖF–öãÂöÆ&VÃãÆÆ&VÃåFW‡FR&÷÷<:’(	Bf÷&ÖF–öãÇFW‡F&V–CÒ&7bÖ–×÷'BÖVGV6F–öâ"&÷w3Ò#2"Ö†ÆVæwFƒÒ#3#ãÂ÷FW‡F&VãÂöÆ&VÃãÂöF—cà¢ÆF—b6Æ73Ò&7bÖ–×÷'B×&÷÷6Â#ãÆÆ&VÃãÆ–çWBG—SÒ&6†V6¶&÷‚"–CÒ&7bÖ–×÷'B×6¶–ÆÇ2Ö6†V6²#â6ö×:—FVæ6W2WBÆæwVW3ÂöÆ&VÃãÆÆ&VÃåFW‡FR&÷÷<:’(	B6ö×:—FVæ6W2WBÆæwVW3ÇFW‡F&V–CÒ&7bÖ–×÷'B×6¶–ÆÇ2"&÷w3Ò#2"Ö†ÆVæwFƒÒ#3#ãÂ÷FW‡F&VãÂöÆ&VÃãÂöF—cà¢Ç–CÒ&7bÖ–×÷'BÖFWFV7B×7FGW2"&öÆSÒ'7FGW2#ãÂ÷à¢Æ'WGFöâ–CÒ&7bÖ–×÷'BÖÇ’"G—SÒ&'WGFöâ"6Æ73Ò'6V6öæF'’#ä¦÷WFW"ÆW2'V'&—VW26ö6Œ:–W2Rf÷&×VÆ—&SÂö'WGFöãà¢Âöf–VÆG6WCà¢ÆÆ&VÃä¦÷WFW"ÖçVVÆÆVÖVçB:VæR'V'&—VSÇ6VÆV7B–CÒ&7b×Fb×F&vWB#ãÆ÷F–öâfÇVSÒ&W‡W&–Væ6R#äW‡:—&–Væ6W3Âö÷F–öããÆ÷F–öâfÇVSÒ'7VÖÖ'’#å&öf–ÃÂö÷F–öããÆ÷F–öâfÇVSÒ&VGV6F–öâ#äf÷&ÖF–öãÂö÷F–öããÆ÷F–öâfÇVSÒ'6¶–ÆÇ2#ä6ö×:—FVæ6W2WBÆæwVW3Âö÷F–öããÆ÷F–öâfÇVSÒ&6öçF7B#ä6ö÷&Föæì:–W3Âö÷F–öããÂ÷6VÆV7CãÂöÆ&VÃà¢Çäv&FW¢Fç2ÆRFW‡FR6’ÖFW77W2Æ'F–RFW7F–ì:–R:6WGFR'V'&—VRâf÷W2÷WfW¢,:—:—FW"Î(	–÷:—&F–öâ÷W"ÆW2WG&W2'V'&—VW2âÆRFW‡FRW7B¦÷WL:’:Æ7V—FRGR6öçFVçR7GVVÂãÂ÷à¢Æ'WGFöâ–CÒ&7b×FbÖ–ç6W'B"G—SÒ&'WGFöâ"6Æ73Ò'6V6öæF'’#ä¦÷WFW"ÆRFW‡FR:6WGFR'V'&—VSÂö'WGFöãà¢ÂöF—cà¢Âöf–VÆG6WCà¢ÂöFWF–Ç3à¢ÆF—b6Æ73Ò&7b×7GVF–òÖÆ–÷WB#ãÆf÷&Ò–CÒ&7bÖf÷&Ò"6Æ73Ò'&öf–ÆRÖf÷&Ò7b×7GVF–òÖf÷&Ò#à¢ÆF—b6Æ73Ò'v–FR7b×7GVF–òÖ†VF–ær"–CÒ&7bÖÖöFVÇ2#ãÇ7ãì8•DR5U"B+r$Tä4SÂ÷7ããÆƒ3ãâ6†ö—6—76W¢ÆR7G–ÆRFRf÷G&R5cÂöƒ3ãÇå<:–ÆV7F–öææW¢VâÖöL:†ÆR6’ÖFW76÷W2âf÷W2÷W'&W¢6†ævW"6öâ&Væ6RÇW2F&B6ç2W&G&Rf÷2–æf÷&ÖF–öç2ãÂ÷ãÂöF—cà¢ÆÆ&VÃå&W&VæG&RVâ5bL:–¬:Vç&Vv—7G,:’†f7VÇFF–b“Ç6VÆV7B–CÒ&7b×f&–çG2#ãÆ÷F–öâfÇVSÒ"#ä6†ö—6—"Vâ5cÂö÷F–öããÂ÷6VÆV7CãÂöÆ&VÃà¢ÆF—cãÆ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò'6V6öæF'’"–CÒ&7bÖÆöB#å&W&VæG&R6R5cÂö'WGFöãà¢Æ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò'6V6öæF'’"–CÒ&7bÖFVÆWFR#å7W&–ÖW"6R5cÂö'WGFöãà¢Æ'WGFöâG—SÒ&'WGFöâ"6Æ73Ò'6V6öæF'’"–CÒ&=wï[h‘éì¶»§q«^u”Á…È±¥¹”ñÑ•áÑ…É•„¥ô‰Øµ©½ˆµÉ•ÍÕ±ÑÌˆµ…á±•¹Ñ ôˆÈÀÀÀˆÉ½İÌôˆÌˆÁ±…•¡½±‘•Èô‰A¥±½Ñ…”‘”€ÄÈÁÉ½©•ÑÌÑÉ…¹ÍÙ•ÉÍ…Õà˜ŒÄÀíK¥‘ÕÑ¥½¸‘”€Äà€”‘•Ì“¥±…¥Ìˆøğ½Ñ•áÑ…É•„øğ½±…‰•°ø(€€€€€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰Øµ…‘µ©½ˆˆ±…ÍÌô‰Í•½¹‘…Éä½µÁ…ĞˆÑåÁ”ô‰‰ÕÑÑ½¸ˆù©½ÕÑ•È…ÔXğ½‰ÕÑÑ½¸øñÍÁ…¸¥ô‰Øµ©½ˆµ™••‘‰…¬ˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½ÍÁ…¸ø(€€€€€€€€€€€€ğ½‘¥Øøğ½‘•Ñ…¥±Ìø(€€€€€€€€€€€€ñ‘•Ñ…¥±Ì±…ÍÌô‰İ¥‘”ØµÉ…Üµ•‘¥Ñ½ÈˆøñÍÕµµ…Éäù5½‘¥™¥•È±•Ì•áÃ¥É¥•¹•Ìµ…¹Õ•±±•µ•¹Ğğ½ÍÕµµ…Éäø(€€€€€€€€€€€€ñ±…‰•°±…ÍÌô‰İ¥‘”ˆùáÃ¥É¥•¹•ÌñÑ•áÑ…É•„¹…µ”ô‰•áÁ•É¥•¹”ˆµ…á±•¹Ñ ôˆØÀÀÀˆÉ½İÌôˆàˆÁ±…•¡½±‘•Èô‰I•ÍÁ½¹Í…‰±”‘”ÁÉ½©•ÑÌƒ
+Ü€ÈÀÈËŠLÈÀÈØ˜ŒÄÀí¹ÑÉ•ÁÉ¥Í”°•»¡Ù”˜ŒÄÀïŠˆA¥±½Ñ…”‘”ÁÉ½©•ÑÌ•ĞË¥ÍÕ±Ñ…ÑÌµ•ÍÕÉ…‰±•Ì¸˜ŒÄÀì˜ŒÄÀí¡…ÉŸ¤‘”ÁÉ½©•ÑÌƒ
+Ü€ÈÀÄçŠLÈÀÈÈ˜ŒÄÀíÕÑÉ”•¹ÑÉ•ÁÉ¥Í”°1…ÕÍ…¹¹”˜ŒÄÀïŠˆU¹”Ë¥…±¥Í…Ñ¥½¸½¹Ë¡Ñ”¸ˆøğ½Ñ•áÑ…É•„øñÍµ…±°ùU¸Á½ÍÑ”Á…ÈÁ…É…É…Á¡”€è™½¹Ñ¥½¸ƒ
+Ü‘…Ñ•Ì°•¹ÑÉ•ÁÉ¥Í”°ÁÕ¥ÌË¥…±¥Í…Ñ¥½¹ÌÁË¥¥“¥•Ì‘”ƒŠˆ¸O¥Á…É•è±•ÌÁ½ÍÑ•ÌÁ…ÈÕ¹”±¥¹”Ù¥‘”¸ğ½Íµ…±°øğ½±…‰•°ø(€€€€€€€€€€€€ğ½‘•Ñ…¥±Ìø(€€€€€€€€€€€€ñ‘•Ñ…¥±Ì±…ÍÌô‰İ¥‘”Øµ•¹ÑÉäµ‰Õ¥±‘•ÈˆøñÍÕµµ…Éäø¬©½ÕÑ•ÈÕ¹”™½Éµ…Ñ¥½¸™…¥±•µ•¹Ğğ½ÍÕµµ…Éäøñ‘¥Ø±…ÍÌô‰Øµ•¹ÑÉäµ‰Õ¥±‘•ÈµÉ¥ˆø(€€€€€€€€€€€€€€ñ±…‰•°ù¥Á³Ñµ”½Ô•ÉÑ¥™¥…Ñ¥½¸ñ¥¹ÁÕĞ¥ô‰Øµ‘•É•”ˆµ…á±•¹Ñ ôˆÄÈÀˆÁ±…•¡½±‘•Èô‰	…¡•±½È•¸ƒ¥½¹½µ¥”ˆøğ½±…‰•°ø(€€€€€€€€€€€€€€ñ±…‰•°û%Ñ…‰±¥ÍÍ•µ•¹Ğñ¥¹ÁÕĞ¥ô‰ØµÍ¡½½°ˆµ…á±•¹Ñ ôˆÄØÀˆÁ±…•¡½±‘•Èô‰!…ÕÑ”ƒ¥½±”‘”•ÍÑ¥½¸°•»¡Ù”ˆøğ½±…‰•°ø(€€€€€€€€€€€€€€ñ±…‰•°ù¹»¥”½ÔÃ¥É¥½‘”ñ¥¹ÁÕĞ¥ô‰Øµ‘•É•”µ‘…Ñ•Ìˆµ…á±•¹Ñ ôˆàÀˆÁ±…•¡½±‘•ÈôˆÈÀÄàˆøğ½±…‰•°ø(€€€€€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰Øµ…‘µ‘•É•”ˆ±…ÍÌô‰Í•½¹‘…Éä½µÁ…ĞˆÑåÁ”ô‰‰ÕÑÑ½¸ˆù©½ÕÑ•È…ÔXğ½‰ÕÑÑ½¸øñÍÁ…¸¥ô‰Øµ‘•É•”µ™••‘‰…¬ˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½ÍÁ…¸ø(€€€€€€€€€€€€ğ½‘¥Øøğ½‘•Ñ…¥±Ìø(€€€€€€€€€€€€ñ‘•Ñ…¥±Ì±…ÍÌô‰İ¥‘”ØµÉ…Üµ•‘¥Ñ½ÈˆøñÍÕµµ…Éäù5½‘¥™¥•È±„™½Éµ…Ñ¥½¸µ…¹Õ•±±•µ•¹Ğğ½ÍÕµµ…Éäø(€€€€€€€€€€€€ñ±…‰•°±…ÍÌô‰İ¥‘”ˆù½Éµ…Ñ¥½¸ñÑ•áÑ…É•„¹…µ”ô‰•‘Õ…Ñ¥½¸ˆµ…á±•¹Ñ ôˆÌÀÀÀˆÉ½İÌôˆĞˆÁ±…•¡½±‘•Èô‰	…¡•±½È•¸ƒ¥½¹½µ¥”ƒ
+Ü€ÈÀÄà˜ŒÄÀí!…ÕÑ”ƒ¥½±”‘”•ÍÑ¥½¸°•»¡Ù”ˆøğ½Ñ•áÑ…É•„øñÍµ…±°ùU¸‘¥Á³Ñµ”Á…ÈÁ…É…É…Á¡”€è¥¹Ñ¥ÑÕ³¤ƒ
+Ü‘…Ñ”°ÁÕ¥Ìƒ¥Ñ…‰±¥ÍÍ•µ•¹Ğ¸ğ½Íµ…±°øğ½±…‰•°ø(€€€€€€€€€€€€ğ½‘•Ñ…¥±Ìø(€€€€€€€€€€€€ñ‘•Ñ…¥±Ì±…ÍÌô‰İ¥‘”Øµ•¹ÑÉäµ‰Õ¥±‘•ÈˆøñÍÕµµ…Éäø¬©½ÕÑ•ÈÕ¹”½µÃ¥Ñ•¹”½ÔÕ¹”±…¹Õ”™…¥±•µ•¹Ğğ½ÍÕµµ…Éäøñ‘¥Ø±…ÍÌô‰Øµ•¹ÑÉäµ‰Õ¥±‘•ÈµÉ¥ˆø(€€€€€€€€€€€€€€ñ±…‰•°ù…Ó¥½É¥”ñÍ•±•Ğ¥ô‰ØµÍ­¥±°µ­¥¹ˆøñ½ÁÑ¥½¸Ù…±Õ”ô‰Í­¥±°ˆù½µÃ¥Ñ•¹”ğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù…±Õ”ô‰±…¹Õ…”ˆù1…¹Õ”ğ½½ÁÑ¥½¸øğ½Í•±•Ğøğ½±…‰•°ø(€€€€€€€€€€€€€€ñ±…‰•°ù½µÃ¥Ñ•¹”½Ô±…¹Õ”ñ¥¹ÁÕĞ¥ô‰ØµÍ­¥±°µ¹…µ”ˆµ…á±•¹Ñ ôˆÄÈÀˆÁ±…•¡½±‘•Èô‰à¸á•°°™É…»…¥Ìˆøğ½±…‰•°ø(€€€€€€€€€€€€€€ñ±…‰•°ùAË¥¥Í¥½¸€¡™…Õ±Ñ…Ñ¥˜¤ñ¥¹ÁÕĞ¥ô‰ØµÍ­¥±°µ±•Ù•°ˆµ…á±•¹Ñ ôˆàÀˆÁ±…•¡½±‘•Èô‰à¸…Ù…¹¤°Èˆøğ½±…‰•°ø(€€€€€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰Øµ…‘µÍ­¥±°ˆ±…ÍÌô‰Í•½¹‘…Éä½µÁ…ĞˆÑåÁ”ô‰‰ÕÑÑ½¸ˆù©½ÕÑ•È…ÔXğ½‰ÕÑÑ½¸øñÍÁ…¸¥ô‰ØµÍ­¥±°µ™••‘‰…¬ˆÉ½±”ô‰ÍÑ…ÑÕÌˆ…É¥„µ±¥Ù”ô‰Á½±¥Ñ”ˆøğ½ÍÁ…¸ø(€€€€€€€€€€€€ğ½‘¥Øøğ½‘•Ñ…¥±Ìø(€€€€€€€€€€€€ñ‘•Ñ…¥±Ì±…ÍÌô‰İ¥‘”ØµÉ…Üµ•‘¥Ñ½ÈˆøñÍÕµµ…Éäù5½‘¥™¥•È±•Ì½µÃ¥Ñ•¹•Ì•Ğ±…¹Õ•Ìµ…¹Õ•±±•µ•¹Ğğ½ÍÕµµ…Éäø(€€€€€€€€€€€€ñ±…‰•°±…ÍÌô‰İ¥‘”ˆù½µÃ¥Ñ•¹•Ì•Ğ±…¹Õ•ÌñÑ•áÑ…É•„¹…µ”ô‰Í­¥±±Ìˆµ…á±•¹Ñ ôˆÌÀÀÀˆÉ½İÌôˆĞˆÁ±…•¡½±‘•Èô‰•ÍÑ¥½¸‘”ÁÉ½©•Ğ˜ŒÄÀí½½É‘¥¹…Ñ¥½¸“Šg¥ÅÕ¥Á•Ì˜ŒÄÀíÉ…»…¥Ìƒ
+Ü±…¹Õ”µ…Ñ•É¹•±±”ˆøğ½Ñ•áÑ…É•„øñÍµ…±°ùU¹”½µÃ¥Ñ•¹”½ÔÕ¹”±…¹Õ”Á…È±¥¹”¸ğ½Íµ…±°øğ½±…‰•°ø(€€€€€€€€€€€€ğ½‘•Ñ…¥±Ìø(€€€€€€€€€€€€ñ‘•Ñ…¥±Ì¥ô‰ØµÑ…É•Ñ¥¹œˆ±…ÍÌô‰İ¥‘”ˆ¡¥‘‘•¸ø(€€€€€€€€€€€€€€ñÍÕµµ…Éäù‘…ÁÑ•È±”Xƒ€Õ¹”½™™É”ğ½ÍÕµµ…Éäø(€€€€€€€€€€€€€€ñÀ¥ô‰ØµÑ…É•Ğµ½¹Ñ•áĞˆøğ½Àø(€€€€€€€€€€€€€€ñ±…‰•°ù%¹Ñ¥ÑÕ³¤‘ÔÁ½ÍÑ”ñ¥¹ÁÕĞ¹…µ”ô‰Ñ…É•Ğˆµ…á±•¹Ñ ôˆÄÈÀˆøğ½±…‰•°ø(€€€€€€€€€€€€€€ñ±…‰•°ùQ•áÑ”‘”³Še½™™É”ñÑ•áÑ…É•„¹…µ”ô‰½™™•Èˆµ…á±•¹Ñ ôˆÄÈÀÀÀˆÉ½İÌôˆÔˆøğ½Ñ•áÑ…É•„øğ½±…‰•°ø(€€€€€€€€€€€€€€ñ‰ÕÑÑ½¸±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ¥ô‰Øµ…‘…ÁĞˆùAÉ¥½É¥Í•È±•Ì½µÃ¥Ñ•¹•ÌÁ•ÉÑ¥¹•¹Ñ•Ìğ½‰ÕÑÑ½¸ø(€€€€€€€€€€€€€€ñÀ¥ô‰Øµ…‘…ÁĞµÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€€€€€€€ğ½‘•Ñ…¥±Ìø(€€€€€€€€€€€€ñ‘¥Ø±…ÍÌô‰İ¥‘”ØµÍÑÕ‘¥¼µ¡•…‘¥¹œˆ¥ô‰Øµ™¥¹¥Í ˆøñÍÁ…¸øÀĞƒ
+Ü%91%MHğ½ÍÁ…¸øñ ÌùY½ÑÉ”X•ÍĞÁÉ•ÍÅÕ”ÁË©Ğğ½ ÌøñÀù[¥É¥™¥•è±”Ë¥ÍÕ±Ñ…Ğ°•¹É•¥ÍÑÉ•èÙ½ÑÉ”ÑÉ…Ù…¥°°ÁÕ¥Ì¡½¥Í¥ÍÍ•è±”™½Éµ…Ğ‘”Ó¥³¥¡…É•µ•¹Ğ¸ğ½Àøğ½‘¥Øø(€€€€€€€€€€€€ñ‘¥Ø±…ÍÌô‰İ¥‘”ØµÍÑÕ‘¥¼µ…Ñ¥½¹ÌØµ™¥¹…°µ…Ñ¥½¹Ìˆø(€€€€€€€€€€€€€€ñÍ•Ñ¥½¸±…ÍÌô‰Øµ™¥¹…°µ…Ñ¥½¸µ…Éˆ…É¥„µ±…‰•±±•‘‰äô‰ØµÍ…Ù”µ¡•…‘¥¹œˆø(€€€€€€€€€€€€€€€€ñÍÁ…¸±…ÍÌô‰Øµ™¥¹…°µ…Ñ¥½¸µ¥¹‘•àˆøÀÄƒ
+Ü=9MIYHğ½ÍÁ…¸ø(€€€€€€€€€€€€€€€€ñ Ğ¥ô‰ØµÍ…Ù”µ¡•…‘¥¹œˆù¹É•¥ÍÑÉ•Èµ½¸Xğ½ Ğø(€€€€€€€€€€€€€€€€ñÀùI•ÑÉ½ÕÙ•è”XÁ±ÕÌÑ…É•Ğµ½‘¥™¥•èµ±”ÅÕ…¹Ù½ÕÌ±”Í½Õ¡…¥Ñ•è¸ğ½Àø(€€€€€€€€€€€€€€€€ñ‘¥Ø±…ÍÌô‰Øµ™¥¹…°µ…Ñ¥½¸µ‰ÕÑÑ½¹Ìˆø(€€€€€€€€€€€€€€€€€€ñ‰ÕÑÑ½¸ÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰ÁÉ¥µ…Éäˆ¥ô‰ØµÍ…Ù”ˆù¹É•¥ÍÑÉ•Èµ½¸Xğ½‰ÕÑÑ½¸ø(€€€€€€€€€€€€€€€€€€ñ‰ÕÑÑ½¸ÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰Í•½¹‘…Éäˆ¥ô‰ØµÍ…Ù”µ½ÁäˆùË¥•ÈÕ¹”½Á¥”ğ½‰ÕÑÑ½¸ø(€€€€€€€€€€€€€€€€ğ½‘¥Øø(€€€€€€€€€€€€€€€€ñÀ¥ô‰ØµÍ…Ù”µÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆ…É¥„µ±¥Ù”ô‰Á½±¥Ñ”ˆøğ½Àø(€€€€€€€€€€€€€€ğ½Í•Ñ¥½¸ø(€€€€€€€€€€€€€€ñÍ•Ñ¥½¸±…ÍÌô‰Øµ™¥¹…°µ…Ñ¥½¸µ…Éˆ…É¥„µ±…‰•±±•‘‰äô‰Øµ•áÁ½ÉĞµ¡•…‘¥¹œˆø(€€€€€€€€€€€€€€€€ñÍÁ…¸±…ÍÌô‰Øµ™¥¹…°µ…Ñ¥½¸µ¥¹‘•àˆøÀÈƒ
+ÜS%3%!IHğ½ÍÁ…¸ø(€€€€€€€€€€€€€€€€ñ Ğ¥ô‰Øµ•áÁ½ÉĞµ¡•…‘¥¹œˆùáÁ½ÉÑ•Èµ½¸Xğ½ Ğø(€€€€€€€€€€€€€€€€ñÀùA½ÕÈ½‰Ñ•¹¥ÈÕ¸A°½ÕÙÉ•è³Še…Á•ËÔÁÕ¥ÌÕÑ¥±¥Í•è³Še¥µÁÉ•ÍÍ¥½¸A‘”Ù½ÑÉ”…ÁÁ…É•¥°¸ğ½Àø(€€€€€€€€€€€€€€€€ñ‘¥Ø±…ÍÌô‰Øµ™¥¹…°µ…Ñ¥½¸µ‰ÕÑÑ½¹Ìˆø(€€€€€€€€€€€€€€€€€€ñ‰ÕÑÑ½¸ÑåÁ”ô‰ÍÕ‰µ¥Ğˆ±…ÍÌô‰ÁÉ¥µ…Éäˆù=ÕÙÉ¥È³Še…Á•ËÔAğ½‰ÕÑÑ½¸ø(€€€€€€€€€€€€€€€€€€ñ‰ÕÑÑ½¸ÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰Í•½¹‘…Éäˆ¥ô‰Øµİ½Éµ•áÁ½ÉĞˆùS¥³¥¡…É•È•¸]½É€ ¹‘½à¤ğ½‰ÕÑÑ½¸ø(€€€€€€€€€€€€€€€€ğ½‘¥Øø(€€€€€€€€€€€€€€ğ½Í•Ñ¥½¸ø(€€€€€€€€€€€€ğ½‘¥Øø(€€€€€€€€€€ğ½™½É´øñ…Í¥‘”±…ÍÌô‰Øµ±¥Ù”µ…Í¥‘”ˆ…É¥„µ±…‰•°ô‰Á•ËÔ¥¹ÍÑ…¹Ñ…»¤‘ÔXˆøñ‘¥Ø±…ÍÌô‰Øµ±¥Ù”µÑ½ÀˆøñÍÁ…¸ùAKT8%IPğ½ÍÁ…¸øñÍÁ…¸¥ô‰Øµ±¥Ù”µÍÑå±”ˆù±…ÍÍ¥ÅÕ”ğ½ÍÁ…¸øğ½‘¥Øøñ‘¥Ø¥ô‰Øµ±¥Ù”µÁ…Á•Èˆ±…ÍÌô‰Øµ±¥Ù”µÁ…Á•Èˆøğ½‘¥ØøñÀ¥ô‰Øµ±¥Ù”µ±•¹Ñ ˆ±…ÍÌô‰Øµ±¥Ù”µ¹½Ñ”ˆÉ½±”ô‰ÍÑ…ÑÕÌˆ…É¥„µ±¥Ù”ô‰Á½±¥Ñ”ˆøğ½ÀøñÀ±…ÍÌô‰Øµ±¥Ù”µ¹½Ñ”ˆù1”AAÉ•µ¥Õ´•ÍĞ±¥µ¥Ó¤ƒ€Õ¹”Á…”Ğ¸M¤±”½¹Ñ•¹Ô“¥Á…ÍÍ”°É…½ÕÉ¥ÍÍ•èµ±”€è…ÕÕ¸Ñ•áÑ”¹”Í•É„ÍÕÁÁÉ¥·¤…ÕÑ½µ…Ñ¥ÅÕ•µ•¹Ğ¸ğ½Àøğ½…Í¥‘”øğ½‘¥Øø(€€€€€€€€ğ½…ÉÑ¥±”ø((€€€€€€€€ğ½‘¥Øø(€€€€€€€€ñ‘¥Ø‘…Ñ„µ‘½Õµ•¹ÑÌµÁ…¹•°ô‰…¹…±åÍ¥Ìˆ¡¥‘‘•¸ø(€€€€€€€€ñ…ÉÑ¥±”±…ÍÌô‰Á…¹•°ˆ…É¥„µ±…‰•±±•‘‰äô‰Øµ…¹…±åÍ¥ÌµÑ¥Ñ±”ˆø(€€€€€€€€€€ñ‘¥Ø±…ÍÌô‰Á…¹•°µ¡•…ˆøñ‘¥ØøñÍµ…±°ù=AQ%5%MQ%=8TXƒ
+ÜAI5%U4ğ½Íµ…±°øñ È¥ô‰Øµ…¹…±åÍ¥ÌµÑ¥Ñ±”ˆù¥…¹½ÍÑ¥Œ‘ÔXğ½ Èøğ½‘¥Øøğ½‘¥Øø(€€€€€€€€€€ñÀù¹…±åÍ•è±”X…™™¥£¤‘…¹Ì±”™½ÉµÕ±…¥É”Á½ÕÈ¥‘•¹Ñ¥™¥•È±•Ì…·¥±¥½É…Ñ¥½¹ÌÁ½ÍÍ¥‰±•Ì…Ù…¹Ğ‘”³Še•¹Ù½å•È¸ğ½Àø(€€€€€€€€€€ñ±…‰•°ù7¥Ñ¥•È¥‰±”Á½ÕÈ³Še…¹…±åÍ”ñ¥¹ÁÕĞ¥ô‰Øµ…¹…±åÍ¥ÌµÑ…É•Ğˆµ…á±•¹Ñ ôˆÄÈÀˆÁ±…•¡½±‘•Èô‰à¸I•ÍÁ½¹Í…‰±”±½¥ÍÑ¥ÅÕ”ˆøğ½±…‰•°ø(€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰Øµ…¹…±åé”ˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰Í•½¹‘…Éäˆù¹…±åÍ•È±”X‘Ô™½ÉµÕ±…¥É”ğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ñÀ¥ô‰Øµ…¹…±åÍ¥ÌµÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€€€€€ñ‘¥Ø¥ô‰Øµ…¹…±åÍ¥ÌµÉ•ÍÕ±ÑÌˆ¡¥‘‘•¸øğ½‘¥Øø(€€€€€€€€€€ñÀ±…ÍÌô‰µÕÑ•ˆù”‘¥…¹½ÍÑ¥ŒÛ¥É¥™¥”±•ÌÉÕ‰É¥ÅÕ•Ì°±•Ì‘…Ñ•Ì°±•ÌË¥…±¥Í…Ñ¥½¹Ì•Ğ±„±½¹Õ•ÕÈ‘ÔÑ•áÑ”¸1”·¥Ñ¥•È¥‰±”•ÍĞƒ¥Ù…±×¤Í•Õ±•µ•¹ĞÍ¤Ù½ÕÌ±”É•¹Í•¥¹•è¸%°¹”Ñ•ÍÑ”…ÕÕ¸±½¥¥•°‘”É•ÉÕÑ•µ•¹Ğ•Ğ¹”…É…¹Ñ¥ĞÁ…ÌÕ¹”Ï¥±•Ñ¥½¸¸ğ½Àø(€€€€€€€€€€ñ‘¥Ø±…ÍÌô‰Á…¹•°µ¡•…ˆøñ ÌùAÉ½É•ÍÍ¥½¸‘ÔXğ½ Ìøñ‰ÕÑÑ½¸¥ô‰Øµ…¹…±åÍ¥Ìµ±•…ÈˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰Í•½¹‘…Éä½µÁ…Ğˆù™™…•È³Še¡¥ÍÑ½É¥ÅÕ”ğ½‰ÕÑÑ½¸øğ½‘¥Øø(€€€€€€€€€€ñÀ¥ô‰Øµ…¹…±åÍ¥Ìµ¡¥ÍÑ½ÉäµÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€€€€€ñ‘¥Ø¥ô‰Øµ…¹…±åÍ¥Ìµ¡¥ÍÑ½Éäˆ±…ÍÌô‰…ÁÁ±¥…Ñ¥½¹Ìµ±¥ÍĞˆøğ½‘¥Øø(€€€€€€€€ğ½…ÉÑ¥±”ø((€€€€€€€€ğ½‘¥Øø(€€€€€€€€ñ‘¥Ø‘…Ñ„µ‘½Õµ•¹ÑÌµÁ…¹•°ô‰™¥±•Ìˆ¡¥‘‘•¸ø(€€€€€€€€ñ…ÉÑ¥±”±…ÍÌô‰Á…¹•°ˆø(€€€€€€€€€€ñ‘¥Ø±…ÍÌô‰Á…¹•°µ¡•…ˆøñ Èù5•Ì‘½Õµ•¹ÑÌğ½ Èøğ½‘¥Øø(€€€€€€€€€€ñ™½É´¥ô‰‘½Õµ•¹Ğµ™½É´ˆ±…ÍÌô‰ÁÉ½™¥±”µ™½É´ˆ¡¥‘‘•¸ø(€€€€€€€€€€€€ñ±…‰•°ùQåÁ”ñÍ•±•Ğ¥ô‰‘½Õµ•¹Ğµ­¥¹ˆøñ½ÁÑ¥½¸Ù…±Õ”ô‰ØˆùXğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù…±Õ”ô‰±•ÑÑÉ”ˆù1•ÑÑÉ”‘”µ½Ñ¥Ù…Ñ¥½¸ğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù…±Õ”ô‰•ÉÑ¥™¥…Ğˆù•ÉÑ¥™¥…Ğ€¼…ÑÑ•ÍÑ…Ñ¥½¸ğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù…±Õ”ô‰‘¥Á±½µ”ˆù¥Á³Ñµ”ğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù…±Õ”ô‰…ÕÑÉ”ˆùÕÑÉ”‘½Õµ•¹Ğğ½½ÁÑ¥½¸øğ½Í•±•Ğøğ½±…‰•°ø(€€€€€€€€€€€€ñ±…‰•°ù¥¡¥•ÈA€ ÄÀ5¼µ…á¥µÕ´¤ñ¥¹ÁÕĞ¥ô‰‘½Õµ•¹Ğµ™¥±”ˆÑåÁ”ô‰™¥±”ˆ…•ÁĞôˆ¹Á‘˜±…ÁÁ±¥…Ñ¥½¸½Á‘˜ˆÉ•ÅÕ¥É•øğ½±…‰•°ø(€€€€€€€€€€€€ñ‘¥Ø±…ÍÌô‰İ¥‘”ˆøñ‰ÕÑÑ½¸±…ÍÌô‰ÁÉ¥µ…ÉäˆÑåÁ”ô‰ÍÕ‰µ¥Ğˆù©½ÕÑ•È±”Ağ½‰ÕÑÑ½¸øğ½‘¥Øø(€€€€€€€€€€ğ½™½É´ø(€€€€€€€€€€ñÀ¥ô‰‘½Õµ•¹ÑÌµµ•ÍÍ…”ˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€€€€€ñ‘¥Ø¥ô‰‘½Õµ•¹ÑÌµ±¥ÍĞˆ±…ÍÌô‰…ÁÁ±¥…Ñ¥½¹Ìµ±¥ÍĞˆøğ½‘¥Øø(€€€€€€€€ğ½…ÉÑ¥±”ø(€€€€€€€€ğ½‘¥Øø(€€€€€€ğ½Í•Ñ¥½¸ø((€€€€€€ñÍ•Ñ¥½¸¥ô‰ÁÉ•µ¥Õ´µÙ¥•Üˆ±…ÍÌô‰Ù¥•Üˆø(€€€€€€€€ñ¡•…‘•È±…ÍÌô‰Ù¥•Üµ¥¹ÑÉ¼ˆøñÍÁ…¸±…ÍÌô‰Ù¥•Üµ¥¹ÑÉ¼µ•å•‰É½ÜˆùY=QI=I5U1ğ½ÍÁ…¸øñ ÈùAÉ•µ¥Õ´ğ½ ÈøñÀù¥½ÕÙÉ•è±•Ì™½¹Ñ¥½¹¹…±¥Ó¥Ì‘¥ÍÁ½¹¥‰±•Ì…Ù•ŒÙ½ÑÉ”™½ÉµÕ±”¸ğ½Àøğ½¡•…‘•Èø(€€€€€€€€ñ…ÉÑ¥±”±…ÍÌô‰Á…¹•°ˆø(€€€€€€€€€€ñ ÈùY½ÑÉ”™½ÉµÕ±”ğ½ Èø(€€€€€€€€€€ñÀ¥ô‰ÁÉ•µ¥Õ´µÁ±…¸ˆøğ½Àø(€€€€€€€€€€ñ Ìù…¹‘¥‘…ÑÕÉ”AÉ¼AÉ•µ¥Õ´ƒ
+Ü€ÄĞ°ää!Á…Èµ½¥Ìğ½ Ìø(€€€€€€€€€€ñÀù…¹‘¥‘…ÑÕÉ•Ì¥±±¥µ¥Ó¥•Ì°XAÉ•µ¥Õ´•Ğ½ÕÑ¥±Ì…Ù…¹¥Ì¸1”Ñ…É¥˜‘”Ë¥›¥É•¹”É•ÍÑ”‘”€ÄĞ°ää!Á…Èµ½¥Ì¸1•Ì‘•µ…¹‘•Ì•Ğ…Ñ¥Ù…Ñ¥½¹ÌAÉ•µ¥Õ´Í½¹Ğ…ÑÕ•±±•µ•¹ĞÑÉ…¥Ó¥•Ìµ…¹Õ•±±•µ•¹Ğ…ÁË¡Ì½¹™¥Éµ…Ñ¥½¸¸1”Í¥Ñ”¹”“¥±•¹¡”Á…Ì‘”Á…¥•µ•¹Ğ…ÕÑ½µ…Ñ¥ÅÕ”•Ğ¹”ÁÉ½Á½Í”Á…Ì•¹½É”‘”Ë¥Í¥±¥…Ñ¥½¸•¸±¥‰É”µÍ•ÉÙ¥”€ì±•Ìµ½‘…±¥Ó¥Ì…ÁÁ±¥…‰±•ÌÍ½¹Ğ½¹™¥É·¥•Ì…Ù…¹ĞÑ½ÕÑ”…Ñ¥Ù…Ñ¥½¸¸ğ½Àø(€€€€€€€€€€ñÀù½¹ÍÕ±Ñ•è±•Ì€ñ„¡É•˜ôˆ¸¸½Ø¹¡Ñµ°ˆù½¹‘¥Ñ¥½¹ÌŸ¥»¥É…±•Ìğ½„ø•Ğ±„€ñ„¡É•˜ôˆ¸¸½ÁÉ¥Ù…äˆùÁ½±¥Ñ¥ÅÕ”‘”½¹™¥‘•¹Ñ¥…±¥Ó¤ğ½„ø…Ù…¹ĞÑ½ÕÑ”‘•µ…¹‘”½ÔÍ½ÕÍÉ¥ÁÑ¥½¸¸ğ½Àø(€€€€€€€€€€ñÀ¥ô‰ÁÉ•µ¥Õ´µ‰¥±±¥¹œµÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆ…É¥„µ±¥Ù”ô‰Á½±¥Ñ”ˆù[¥É¥™¥…Ñ¥½¸‘”Ù½ÑÉ”…‰½¹¹•µ•¹ÓŠ˜ğ½Àø(€€€€€€€€€€ñ‘¥Ø±…ÍÌô‰ÁÉ•µ¥Õ´µ‰¥±±¥¹œµ…Ñ¥½¹Ìˆø(€€€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰ÁÉ•µ¥Õ´µ¡•­½ÕĞˆ±…ÍÌô‰ÁÉ¥µ…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ¡¥‘‘•¸ùOŠe…‰½¹¹•Èƒ€AÉ•µ¥Õ´ğ½‰ÕÑÑ½¸ø(€€€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰ÁÉ•µ¥Õ´µÁ½ÉÑ…°ˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ¡¥‘‘•¸ù¥É•Èµ½¸…‰½¹¹•µ•¹Ğğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ğ½‘¥Øø(€€€€€€€€€€ñÀ¥ô‰ÁÉ•µ¥Õ´µ‰¥±±¥¹œµ¹½Ñ”ˆ±…ÍÌô‰µÕÑ•ˆù1”Á…¥•µ•¹ĞÑ•ÍĞ•ÍĞË¥Í•ÉÛ¤…Õà…‘µ¥¹¥ÍÑÉ…Ñ•ÕÉÌÁ•¹‘…¹Ğ±„Ù…±¥‘…Ñ¥½¸¸3Še…Ñ¥Ù…Ñ¥½¸ÁÕ‰±¥ÅÕ”ÍÕ¥ÙÉ„…ÁË¡Ì±„½¹™¥ÕÉ…Ñ¥½¸‘Ô½µÁÑ”‘”Á…¥•µ•¹Ğ¸ğ½Àø(€€€€€€€€ğ½…ÉÑ¥±”ø(€€€€€€ğ½Í•Ñ¥½¸ø(€€€€€€ñÍ•Ñ¥½¸¥ô‰ÍÕÁÁ½ÉĞµÙ¥•Üˆ±…ÍÌô‰Ù¥•Üˆø(€€€€€€€€ñ¡•…‘•È±…ÍÌô‰Ù¥•Üµ¥¹ÑÉ¼ˆøñÍÁ…¸±…ÍÌô‰Ù¥•Üµ¥¹ÑÉ¼µ•å•‰É½Üˆù	M=%8Še%ğ½ÍÁ…¸øñ ÈùMÕÁÁ½ÉĞğ½ ÈøñÀùM¥¹…±•èÕ¸ÁÉ½‰³¡µ”½ÔÁ…ÉÑ…•èÕ¹”ÍÕ•ÍÑ¥½¸•¸ÅÕ•±ÅÕ•Ìƒ¥Ñ…Á•Ì¸ğ½Àøğ½¡•…‘•Èø(€€€€€€€€ñ…ÉÑ¥±”±…ÍÌô‰Á…¹•°ˆø(€€€€€€€€€€ñ Èù½¹Ñ…Ñ•È±”ÍÕÁÁ½ÉĞğ½ Èø(€€€€€€€€€€ñÀù¥É¥Ù•è±”ÁÉ½‰³¡µ”•Ğ¥¹‘¥ÅÕ•è³Šg¥É…¸½¹•É»¤¸ğ½Àø(€€€€€€€€€€ñ™½É´¥ô‰ÍÕÁÁ½ÉĞµÉ•Á½ÉĞˆ±…ÍÌô‰ÁÉ½™¥±”µ™½É´ˆø(€€€€€€€€€€€€ñ±…‰•°±…ÍÌô‰İ¥‘”ˆù…Ó¥½É¥”ñÍ•±•Ğ¹…µ”ô‰…Ñ•½Éäˆøñ½ÁÑ¥½¸ùAÉ½‰³¡µ”Ñ•¡¹¥ÅÕ”ğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸ùMÕ•ÍÑ¥½¸ğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸ùÕÑÉ”ğ½½ÁÑ¥½¸øğ½Í•±•Ğøğ½±…‰•°ø(€€€€€€€€€€€€ñ±…‰•°±…ÍÌô‰İ¥‘”ˆùQ¥ÑÉ”ñ¥¹ÁÕĞ¹…µ”ô‰Ñ¥Ñ±”ˆÉ•ÅÕ¥É•µ…á±•¹Ñ ôˆÄàÀˆøğ½±…‰•°ø(€€€€€€€€€€€€ñ±…‰•°±…ÍÌô‰İ¥‘”ˆù•ÍÉ¥ÁÑ¥½¸ñÑ•áÑ…É•„¹…µ”ô‰‘•ÍÉ¥ÁÑ¥½¸ˆÉ•ÅÕ¥É•µ…á±•¹Ñ ôˆàÀÀÀˆÉ½İÌôˆÔˆøğ½Ñ•áÑ…É•„øğ½±…‰•°ø(€€€€€€€€€€€€ñ±…‰•°±…ÍÌô‰İ¥‘”ˆû%Ñ…Á•ÌÁ½ÕÈÉ•ÁÉ½‘Õ¥É”±”ÁÉ½‰³¡µ”ñÑ•áÑ…É•„¹…µ”ô‰ÍÑ•ÁÌˆµ…á±•¹Ñ ôˆÔÀÀÀˆÉ½İÌôˆÌˆøğ½Ñ•áÑ…É•„øğ½±…‰•°ø(€€€€€€€€€€€€ñ‘¥Ø±…ÍÌô‰İ¥‘”ˆøñ‰ÕÑÑ½¸±…ÍÌô‰ÁÉ¥µ…ÉäˆÑåÁ”ô‰ÍÕ‰µ¥Ğˆù¹Ù½å•È±”Í¥¹…±•µ•¹Ğğ½‰ÕÑÑ½¸øğ½‘¥Øø(€€€€€€€€€€€€ñÀ¥ô‰ÍÕÁÁ½ÉĞµÉ•Á½ÉĞµÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆ±…ÍÌô‰İ¥‘”ˆøğ½Àø(€€€€€€€€€€ğ½™½É´ø(€€€€€€€€ğ½…ÉÑ¥±”ø(€€€€€€ğ½Í•Ñ¥½¸ø((€€€€€€ñÍ•Ñ¥½¸¥ô‰…‘µ¥¸µÙ¥•Üˆ±…ÍÌô‰Ù¥•Üˆø(€€€€€€€€ñ¡•…‘•È±…ÍÌô‰Ù¥•Üµ¥¹ÑÉ¼ˆøñÍÁ…¸±…ÍÌô‰Ù¥•Üµ¥¹ÑÉ¼µ•å•‰É½ÜˆùMQ%=8ğ½ÍÁ…¸øñ Èù‘µ¥¹¥ÍÑÉ…Ñ¥½¸ğ½ ÈøñÀù¥‘•è…ÕàÛ¥É¥™¥…Ñ¥½¹Ì°…ÕàÍÑ…Ñ¥ÍÑ¥ÅÕ•Ì•Ğ…Õà½ÕÑ¥±Ì‘”•ÍÑ¥½¸¸ğ½Àøğ½¡•…‘•Èø(€€€€€€€€ñ…ÉÑ¥±”±…ÍÌô‰Á…¹•°ˆø(€€€€€€€€€€ñ Èù‘µ¥¹¥ÍÑÉ…Ñ¥½¸ğ½ Èø(€€€€€€€€€€ñ±…‰•°ùYÕ”ñÍ•±•Ğ¥ô‰…‘µ¥¸µµ½‘”ˆøñ½ÁÑ¥½¸Ù…±Õ”ô‰‰±…­±¥ÍĞˆù1¥ÍÑ”¹½¥É”ğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù…±Õ”ô‰…Õ‘¥Ğˆù!¥ÍÑ½É¥ÅÕ”ğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù…±Õ”ô‰ÍÑ…Ñ¥ÍÑ¥ÌˆùMÑ…Ñ¥ÍÑ¥ÅÕ•Ì“ŠeÕÍ…”ğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù…±Õ”ô‰½¹±¥¹”ˆùUÑ¥±¥Í…Ñ•ÕÉÌ•¸±¥¹”ğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù…±Õ”ô‰É•‘¥ÑÌˆùË¥‘¥ÑÌ™½ÕÉ¹¥ÍÍ•ÕÉÌğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù…±Õ”ô‰©½ˆµµ…É­•ĞˆùÑÕ…±¥Í…Ñ¥½¸‘•Ì½™™É•Ìğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù…±Õ”ô‰½¹Ñ…ÑÌˆù¡…¹•µ•¹ÑÌ‘”½¹Ñ…Ğğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù…±Õ”ô‰¥¹Ù…±¥ˆùµµ…¥±Ì¥¹½ÉÉ•ÑÌğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù…±Õ”ô‰Ù•É¥™¥…Ñ¥½¸ˆù[¥É¥™¥…Ñ¥½¹Ì•¹ÑÉ•ÁÉ¥Í•Ìğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù…±Õ”ô‰É•Á½ÉÑÌˆùM¥¹…±•µ•¹ÑÌğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù…±Õ”ô‰ÕÍ•ÉÌˆùUÑ¥±¥Í…Ñ•ÕÉÌğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù…±Õ”ô‰¥‘•¹Ñ¥Ñäˆù½ÉÉ•Ñ¥½¹Ì“Še¥‘•¹Ñ¥Ó¤ğ½½ÁÑ¥½¸øğ½Í•±•Ğøğ½±…‰•°ø(€€€€€€€€€€ñ‘¥Ø¥ô‰…‘µ¥¸µÕÍ•Èµ½¹ÑÉ½±Ìˆ±…ÍÌô‰…‘µ¥¸µ™¥±Ñ•ÉÌˆ¡¥‘‘•¸øñ±…‰•°ùI•¡•É¡•ÈÕ¸½µÁÑ”Á…È”µµ…¥°ñ¥¹ÁÕĞ¥ô‰…‘µ¥¸µÕÍ•ÈµÍ•…É ˆÑåÁ”ô‰Í•…É ˆµ…á±•¹Ñ ôˆÈÔĞˆ…ÕÑ½½µÁ±•Ñ”ô‰½™˜ˆÁ±…•¡½±‘•Èô‰‘É•ÍÍ””µµ…¥°½ÔÁ…ÉÑ¥”‘”³Še…‘É•ÍÍ”ˆøğ½±…‰•°øğ½‘¥Øø(€€€€€€€€€€ñ‘¥Ø¥ô‰…‘µ¥¸µÉ•‘¥Ğµ½¹ÑÉ½±Ìˆ±…ÍÌô‰…‘µ¥¸µ™¥±Ñ•ÉÌˆ¡¥‘‘•¸øñ±…‰•°ùC¥É¥½‘”‘•ÌË¥‘¥ÑÌñ¥¹ÁÕĞ¥ô‰…‘µ¥¸µÉ•‘¥Ğµµ½¹Ñ ˆÑåÁ”ô‰µ½¹Ñ ˆµ¥¸ôˆÈÀÀÀ´ÀÄˆøğ½±…‰•°øñÍµ…±°ùM…¹Ìµ½¥ÌÏ¥±•Ñ¥½¹»¤€èÑ½ÕĞ³Še¡¥ÍÑ½É¥ÅÕ”¸1”É•É½ÕÁ•µ•¹Ğµ•¹ÍÕ•°ÕÑ¥±¥Í”±•Ì‘…Ñ•Ì‘ÔÍ•ÉÙ•ÕÈ€¡UQ¤¸ğ½Íµ…±°øñ‰ÕÑÑ½¸¥ô‰…‘µ¥¸µÉ•‘¥ĞµÕÉÉ•¹ĞˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰Í•½¹‘…Éä½µÁ…Ğˆù”µ½¥Ìğ½‰ÕÑÑ½¸øñ‰ÕÑÑ½¸¥ô‰…‘µ¥¸µÉ•‘¥Ğµ…±°ˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰Í•½¹‘…Éä½µÁ…ĞˆùQ½ÕĞ³Še¡¥ÍÑ½É¥ÅÕ”ğ½‰ÕÑÑ½¸øğ½‘¥Øø(€€€€€€€€€€ñ‰ÕÑÑ½¸ÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰Í•½¹‘…Éäˆ¥ô‰…‘µ¥¸µÉ•™É•Í ˆùÑÕ…±¥Í•Èğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ñÀ¥ô‰…‘µ¥¸µÕÁ‘…Ñ•ˆ±…ÍÌô‰µÕÑ•ˆøğ½Àø(€€€€€€€€€€ñÀ¥ô‰…‘µ¥¸µÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€€€€€ñ‘¥Ø¥ô‰…‘µ¥¸µÉ•ÍÕ±ÑÌˆ±…ÍÌô‰…ÁÁ±¥…Ñ¥½¹Ìµ±¥ÍĞˆøğ½‘¥Øø(€€€€€€€€ğ½…ÉÑ¥±”ø(€€€€€€ğ½Í•Ñ¥½¸ø(€€€€€€ñÍ•Ñ¥½¸¥ô‰Í•ÑÑ¥¹ÌµÙ¥•Üˆ±…ÍÌô‰Ù¥•Üˆø(€€€€€€€€ñ¡•…‘•È±…ÍÌô‰Ù¥•Üµ¥¹ÑÉ¼ˆøñÍÁ…¸±…ÍÌô‰Ù¥•Üµ¥¹ÑÉ¼µ•å•‰É½ÜˆùAK%%I9Lğ½ÍÁ…¸øñ ÈùA…É…·¡ÑÉ•Ìğ½ ÈøñÀù¥É•èÙ½ÑÉ”½µÁÑ”°Ù½Ì½¹¹•á¥½¹Ì•Ğ±„Í…ÕÙ•…É‘”‘”Ù½Ì‘½¹»¥•Ì¸ğ½Àøğ½¡•…‘•Èø(€€€€€€€€ñ…ÉÑ¥±”±…ÍÌô‰Á…¹•°ˆø(€€€€€€€€€€ñ‘¥Ø±…ÍÌô‰Á…¹•°µ¡•…ˆøñ Èù5½¸½µÁÑ”ğ½ Èøğ½‘¥Øø(€€€€€€€€€€ñÀ¥ô‰Í•ÑÑ¥¹Ìµ…½Õ¹Ğˆøğ½Àø(€€€€€€€€€€ñ‰ÕÑÑ½¸±…ÍÌô‰Í•½¹‘…Éäˆ‘…Ñ„µÙ¥•Üµ±¥¹¬ô‰ÁÉ½™¥±”ˆù5½‘¥™¥•Èµ½¸ÁÉ½™¥°ğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰Á…ÍÍİ½Éµ¡…¹”µ½Á•¸ˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆù5½‘¥™¥•Èµ½¸µ½Ğ‘”Á…ÍÍ”ğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰Á…ÍÍİ½ÉµÉ•½Ù•ÉäµÍ•¹ˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆùI••Ù½¥ÈÕ¸±¥•¸‘”Ë¥ÕÃ¥É…Ñ¥½¸Á…È”µµ…¥°ğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ñÀù1”±¥•¸•ÍĞ•¹Ù½ç¤ƒ€³Še…‘É•ÍÍ”‘”Ù½ÑÉ”½µÁÑ”…¹‘¥‘…ÑÕÉ”AÉ¼¸=ÕÙÉ•èµ±”‘…¹Ì±”·©µ”¹…Ù¥…Ñ•ÕÈÅÕ”•±Õ¤ÕÑ¥±¥Ï¤Á½ÕÈ±„‘•µ…¹‘”¸ğ½Àø(€€€€€€€€€€ñÀ¥ô‰Á…ÍÍİ½ÉµÉ•½Ù•ÉäµÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€€€ğ½…ÉÑ¥±”ø(€€€€€€€€ñ…ÉÑ¥±”±…ÍÌô‰Á…¹•°ˆ…É¥„µ±…‰•±±•‘‰äô‰…½Õ¹Ğµ‘•±•Ñ”µÑ¥Ñ±”ˆø(€€€€€€€€€€ñ È¥ô‰…½Õ¹Ğµ‘•±•Ñ”µÑ¥Ñ±”ˆùMÕÁÁÉ¥µ•Èµ½¸½µÁÑ”ğ½ Èø(€€€€€€€€€€ñÀùY½ÕÌÁ½ÕÙ•èÍÕÁÁÉ¥µ•È“¥™¥¹¥Ñ¥Ù•µ•¹ĞÙ½ÑÉ”½µÁÑ”…¹‘¥‘…ÑÕÉ”AÉ¼°Ù½Ì…¹‘¥‘…ÑÕÉ•Ì°Ù½ÌX•ĞÙ½Ì½¹¹•á¥½¹Ìµ…¥°•Ğ=ÕÑ±½½¬¸•ÑÑ”…Ñ¥½¸•ÍĞ¥ÉË¥Ù•ÉÍ¥‰±”¸Y½ÕÌÁ½ÕÉÉ•è•¹ÍÕ¥Ñ”Ë¥•ÈÕ¸¹½ÕÙ•…Ô½µÁÑ”…Ù•Œ±„·©µ”…‘É•ÍÍ””µµ…¥°¸ğ½Àø(€€€€€€€€€€ñÀùM¤Ù½ÕÌ‘¥ÍÁ½Í•è“ŠeÕ¸…‰½¹¹•µ•¹ĞAÉ•µ¥Õ´…Ñ¥˜°Û¥É¥™¥•èÍ„Ë¥Í¥±¥…Ñ¥½¸…Ù…¹Ğ‘”ÍÕÁÁÉ¥µ•ÈÙ½ÑÉ”½µÁÑ”€è±„ÍÕÁÁÉ•ÍÍ¥½¸‘Ô½µÁÑ”¹”…É…¹Ñ¥ĞÁ…Ì³Še…ÉË©Ğ“ŠeÕ¹”™…ÑÕÉ…Ñ¥½¸•áÑ•É¹”¸ğ½Àø(€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰…½Õ¹Ğµ‘•±•Ñ”µ½Á•¸ˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆùMÕÁÁÉ¥µ•È“¥™¥¹¥Ñ¥Ù•µ•¹Ğµ½¸½µÁÑ”ğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ñÀ¥ô‰…½Õ¹Ğµ‘•±•Ñ”µÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆ…É¥„µ±¥Ù”ô‰Á½±¥Ñ”ˆøğ½Àø(€€€€€€€€ğ½…ÉÑ¥±”ø(€€€€€€€€ñ…ÉÑ¥±”±…ÍÌô‰Á…¹•°ˆ…É¥„µ±…‰•±±•‘‰äô‰‰…­ÕÀµÑ¥Ñ±”ˆø(€€€€€€€€€€ñ È¥ô‰‰…­ÕÀµÑ¥Ñ±”ˆùM…ÕÙ•…É‘”‘”µ•Ì‘½¹»¥•Ìğ½ Èø(€€€€€€€€€€ñÀù3Še…É¡¥Ù”i%@½¹Ñ¥•¹ĞÙ½Ì‘½ÍÍ¥•ÉÌ°Ù½ÌÙ…É¥…¹Ñ•Ì‘”X•ĞÙ½ÌAË¥ÕÑ¥±¥Í…‰±•Ì¸½¹Í•ÉÙ•èµ±„‘…¹ÌÕ¸•µÁ±…•µ•¹ĞÁÉ¥Û¤¸ğ½Àø(€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰‰…­ÕÀµ•áÁ½ÉĞˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰Í•½¹‘…ÉäˆùS¥³¥¡…É•Èµ„Í…ÕÙ•…É‘”ğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ñ±…‰•°ùI•ÍÑ…ÕÉ•ÈÕ¹”Í…ÕÙ•…É‘”Ë§¥”…Ù•Œ”½µÁÑ”ñ¥¹ÁÕĞ¥ô‰‰…­ÕÀµ™¥±”ˆÑåÁ”ô‰™¥±”ˆ…•ÁĞôˆ¹é¥À±…ÁÁ±¥…Ñ¥½¸½é¥Àˆøğ½±…‰•°ø(€€€€€€€€€€ñÀù1„É•ÍÑ…ÕÉ…Ñ¥½¸…©½ÕÑ”±•Ìƒ¥³¥µ•¹ÑÌµ…¹ÅÕ…¹ÑÌ•Ğ½¹Í•ÉÙ”±•Ìƒ¥³¥µ•¹ÑÌ“¥«€ÁË¥Í•¹ÑÌ¸3Še¥‘•¹Ñ¥Ó¤°³Še…‰½¹¹•µ•¹Ğ•Ğ±„½¹¹•á¥½¸µ…¥°Í½¹ĞŸ¥Ë¥ÌÁ…ÈÙ½ÑÉ”½µÁÑ”¸U¸…¹¥•¸™¥°µ…¥°Á•ÕĞ¹”Á±ÕÌƒ©ÑÉ”‘¥ÍÁ½¹¥‰±”…ÁË¡Ì±„É•ÍÑ…ÕÉ…Ñ¥½¸“ŠeÕ¸‘½ÍÍ¥•ÈÍÕÁÁÉ¥·¤¸ğ½Àø(€€€€€€€€€€ñÀ¥ô‰‰…­ÕÀµÁÉ•Ù¥•ÜˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰‰…­ÕÀµÉ•ÍÑ½É”ˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰Í•½¹‘…Éäˆ¡¥‘‘•¸‘¥Í…‰±•ù©½ÕÑ•È±•Ìƒ¥³¥µ•¹ÑÌµ…¹ÅÕ…¹ÑÌğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ñÀ¥ô‰‰…­ÕÀµÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€€€ğ½…ÉÑ¥±”ø(€€€€€€€€ñ…ÉÑ¥±”±…ÍÌô‰Á…¹•°ˆø(€€€€€€€€€€ñ‘¥Ø±…ÍÌô‰Á…¹•°µ¡•…ˆøñ Èùµ…¥°ğ½ Èøğ½‘¥Øø(€€€€€€€€€€ñÀ¥ô‰µ…¥°µÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰µ…¥°µ½¹¹•Ğˆ±…ÍÌô‰Í•½¹‘…Éäˆ¡¥‘‘•¸ù½¹¹•Ñ•Èµ…¥°ğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰µ…¥°µ‘¥Í½¹¹•Ğˆ±…ÍÌô‰Í•½¹‘…Éäˆ¡¥‘‘•¸ù¥½¹¹•Ñ•Èµ…¥°ğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰Í•ÑÑ¥¹Ìµ¡•¬ˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆù[¥É¥™¥•È±„½¹¹•á¥½¸ğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ñÕ°¥ô‰Í•ÑÑ¥¹Ìµ¡•¬µÉ•ÍÕ±ÑÌˆ…É¥„µ±¥Ù”ô‰Á½±¥Ñ”ˆ¡¥‘‘•¸øğ½Õ°ø(€€€€€€€€ğ½…ÉÑ¥±”ø(€€€€€€€€ñ…ÉÑ¥±”±…ÍÌô‰Á…¹•°ˆø(€€€€€€€€€€ñ‘¥Ø±…ÍÌô‰Á…¹•°µ¡•…ˆøñ Èù=ÕÑ±½½¬ğ½ Èøğ½‘¥Øø(€€€€€€€€€€ñÀù½¹¹•Ñ•è=ÕÑ±½½¬Á½ÕÈ•¹Ù½å•ÈÙ½Ì…¹‘¥‘…ÑÕÉ•Ì‘•ÁÕ¥ÌÙ½ÑÉ”½µÁÑ”5¥É½Í½™Ğ¸Ô½¹ÑËÑ±”™¥¹…°°¡½¥Í¥ÍÍ•èµ…¥°½Ô=ÕÑ±½½¬½µµ”•áÃ¥‘¥Ñ•ÕÈ¸ğ½Àø(€€€€€€€€€€ñÀ¥ô‰½ÕÑ±½½¬µÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰½ÕÑ±½½¬µ½¹¹•Ğˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ¡¥‘‘•¸ù½¹¹•Ñ•È=ÕÑ±½½¬ğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰½ÕÑ±½½¬µ‘¥Í½¹¹•Ğˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ¡¥‘‘•¸ù¥½¹¹•Ñ•È=ÕÑ±½½¬ğ½‰ÕÑÑ½¸ø(€€€€€€€€ğ½…ÉÑ¥±”ø(€€€€€€ğ½Í•Ñ¥½¸ø(€€€€ğ½µ…¥¸ø(€€ğ½‘¥Øø((€€ñ‘¥…±½œ¥ô‰…½Õ¹Ğµ‘•±•Ñ”µ‘¥…±½œˆ…É¥„µ±…‰•±±•‘‰äô‰…½Õ¹Ğµ‘•±•Ñ”µ‘¥…±½œµÑ¥Ñ±”ˆø(€€€€ñ™½É´¥ô‰…½Õ¹Ğµ‘•±•Ñ”µ™½É´ˆø(€€€€€€ñ È¥ô‰…½Õ¹Ğµ‘•±•Ñ”µ‘¥…±½œµÑ¥Ñ±”ˆù½¹™¥Éµ•È±„ÍÕÁÁÉ•ÍÍ¥½¸‘Ô½µÁÑ”ğ½ Èø(€€€€€€ñÀù•ÑÑ”½Ã¥É…Ñ¥½¸•ÍĞ“¥™¥¹¥Ñ¥Ù”•Ğ•™™…”Ù½Ì‘½¹»¥•ÌÁ•ÉÍ½¹¹•±±•Ì…¹‘¥‘…ÑÕÉ”AÉ¼¸A½ÕÈ½¹™¥Éµ•È°Í…¥Í¥ÍÍ•è€ñÍÑÉ½¹œùMUAAI%5Hğ½ÍÑÉ½¹œø¸ğ½Àø(€€€€€€ñ±…‰•°™½Èô‰…½Õ¹Ğµ‘•±•Ñ”µ½¹™¥Éµ…Ñ¥½¸ˆù½¹™¥Éµ…Ñ¥½¸ğ½±…‰•°ø(€€€€€€ñ¥¹ÁÕĞ¥ô‰…½Õ¹Ğµ‘•±•Ñ”µ½¹™¥Éµ…Ñ¥½¸ˆ…ÕÑ½½µÁ±•Ñ”ô‰½™˜ˆÉ•ÅÕ¥É•Á±…•¡½±‘•Èô‰MUAAI%5Hˆø(€€€€€€ñÀ¥ô‰…½Õ¹Ğµ‘•±•Ñ”µ‘¥…±½œµÍÑ…ÑÕÌˆÉ½±”ô‰…±•ÉĞˆøğ½Àø(€€€€€€ñ‘¥Ø±…ÍÌô‰‰…Ñ µ…Ñ¥½¹Ìˆø(€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰…½Õ¹Ğµ‘•±•Ñ”µ…¹•°ˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆù¹¹Õ±•Èğ½‰ÕÑÑ½¸ø(€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰…½Õ¹Ğµ‘•±•Ñ”µÍÕ‰µ¥ĞˆÑåÁ”ô‰ÍÕ‰µ¥Ğˆ‘¥Í…‰±•ùMÕÁÁÉ¥µ•Èµ½¸½µÁÑ”ğ½‰ÕÑÑ½¸ø(€€€€€€ğ½‘¥Øø(€€€€ğ½™½É´ø(€€ğ½‘¥…±½œø(€€ñ‘¥…±½œ¥ô‰‘½Õµ•¹ĞµÁÉ•Ù¥•Üµ‘¥…±½œˆ…É¥„µ±…‰•±±•‘‰äô‰‘½Õµ•¹ĞµÁÉ•Ù¥•ÜµÑ¥Ñ±”ˆø(€€€€ñ È¥ô‰‘½Õµ•¹ĞµÁÉ•Ù¥•ÜµÑ¥Ñ±”ˆùÁ•ËÔAğ½ Èø(€€€€ñ¥™É…µ”¥ô‰‘½Õµ•¹ĞµÁÉ•Ù¥•Üµ™É…µ”ˆÑ¥Ñ±”ô‰Á•ËÔ‘Ô‘½Õµ•¹ĞAˆøğ½¥™É…µ”ø(€€€€ñ™½É´µ•Ñ¡½ô‰‘¥…±½œˆ±…ÍÌô‰‰…Ñ µ…Ñ¥½¹Ìˆø(€€€€€€ñ„¥ô‰‘½Õµ•¹ĞµÁÉ•Ù¥•Üµ‘½İ¹±½…ˆ±…ÍÌô‰Í•½¹‘…Éä½µÁ…ĞˆùS¥³¥¡…É•Èğ½„ø(€€€€€€ñ‰ÕÑÑ½¸±…ÍÌô‰Í•½¹‘…Éä½µÁ…Ğˆù•Éµ•Èğ½‰ÕÑÑ½¸ø(€€€€ğ½™½É´ø(€€ğ½‘¥…±½œø((€€ñ‘¥…±½œ¥ô‰Øµ‘¥…±½œˆ…É¥„µ±…‰•°ô‰Á•ËÔ‘ÔXˆø(€€€€ñ…ÉÑ¥±”¥ô‰ØµÁÉ•Ù¥•Üˆøğ½…ÉÑ¥±”ø(€€€€ñ™½É´µ•Ñ¡½ô‰‘¥…±½œˆ±…ÍÌô‰Øµ…Ñ¥½¹Ìˆø(€€€€€€ñ‰ÕÑÑ½¸ÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰ÁÉ¥µ…Éäˆ¥ô‰ØµÁÉ¥¹Ğˆù%µÁÉ¥µ•È€¼•¹É•¥ÍÑÉ•È•¸Ağ½‰ÕÑÑ½¸ø(€€€€€€ñ‰ÕÑÑ½¸±…ÍÌô‰Í•½¹‘…Éäˆù•Éµ•Èğ½‰ÕÑÑ½¸ø(€€€€ğ½™½É´ø(€€ğ½‘¥…±½œø((€€ñ‘¥…±½œ¥ô‰É•Á±äµ‘¥…±½œˆ…É¥„µ±…‰•±±•‘‰äô‰É•Á±äµÑ¥Ñ±”ˆø(€€€€ñ™½É´µ•Ñ¡½ô‰‘¥…±½œˆø(€€€€€€ñ È¥ô‰É•Á±äµÑ¥Ñ±”ˆùK¥Á½¹Í•Ìµ…¥°ğ½ Èø(€€€€€€ñ‘¥Ø¥ô‰É•Á±äµ½¹Ñ•¹ĞˆÉ½±”ô‰ÍÑ…ÑÕÌˆÑ…‰¥¹‘•àôˆÀˆøğ½‘¥Øø(€€€€€€ñ‘•Ñ…¥±Ì¥ô‰É•Á±äµ•‘¥Ñ½Èˆ¡¥‘‘•¸ø(€€€€€€€€ñÍÕµµ…ÉäùAË¥Á…É•ÈÕ¹”Ë¥Á½¹Í”ğ½ÍÕµµ…Éäø(€€€€€€€€ñ±…‰•°™½Èô‰É•Á±äµ‘É…™ĞˆùY½ÑÉ”µ•ÍÍ…”ğ½±…‰•°ø(€€€€€€€€ñÑ•áÑ…É•„¥ô‰É•Á±äµ‘É…™ĞˆÉ½İÌôˆØˆµ…á±•¹Ñ ôˆÄÈÀÀÀˆøğ½Ñ•áÑ…É•„ø(€€€€€€€€ñ‘¥Ø±…ÍÌô‰É•Á±äµ…Ñ¥½¹Ìˆø(€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰É•Á±äµÍ•¹ˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰ÁÉ¥µ…Éäˆ¡¥‘‘•¸ù½¹™¥Éµ•È³Še•¹Ù½¤‘”±„Ë¥Á½¹Í”ğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰É•Á±äµ½ÁäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰Í•½¹‘…Éäˆù½Á¥•È±”Ñ•áÑ”ğ½‰ÕÑÑ½¸ø(€€€€€€€€ğ½‘¥Øø(€€€€€€€€ñÀ¥ô‰É•Á±äµ•‘¥Ñ½ÈµÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€ğ½‘•Ñ…¥±Ìø(€€€€€€ñ‘¥Ø±…ÍÌô‰É•Á±äµ…Ñ¥½¹Ìˆø(€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰É•Á±äµ½¹Í•¹ĞˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰Í•½¹‘…Éäˆ¡¥‘‘•¸ùÕÑ½É¥Í•È±„±•ÑÕÉ”‘…¹Ì…¹‘¥‘…ÑÕÉ”AÉ¼ğ½‰ÕÑÑ½¸ø(€€€€€€€€ñ„¥ô‰É•Á±äµµ…¥°ˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑ…É•Ğô‰}‰±…¹¬ˆÉ•°ô‰¹½½Á•¹•È¹½É•™•ÉÉ•Èˆ¡¥‘‘•¸ù=ÕÙÉ¥È±”™¥°‘…¹Ìµ…¥°ğ½„ø(€€€€€€€€ñ‰ÕÑÑ½¸±…ÍÌô‰ÁÉ¥µ…Éäˆ…ÕÑ½™½ÕÌù•Éµ•Èğ½‰ÕÑÑ½¸ø(€€€€€€ğ½‘¥Øø(€€€€ğ½™½É´ø(€€ğ½‘¥…±½œø((€€ñ‘¥…±½œ¥ô‰…ÁÁ±¥…Ñ¥½¸µ•‘¥Ğµ‘¥…±½œˆ…É¥„µ±…‰•±±•‘‰äô‰…ÁÁ±¥…Ñ¥½¸µ•‘¥ĞµÑ¥Ñ±”ˆø(€€€€ñ™½É´¥ô‰…ÁÁ±¥…Ñ¥½¸µ•‘¥Ğµ™½É´ˆø(€€€€€€ñ È¥ô‰…ÁÁ±¥…Ñ¥½¸µ•‘¥ĞµÑ¥Ñ±”ˆù5½‘¥™¥•È±„…¹‘¥‘…ÑÕÉ”ğ½ Èø(€€€€€€ñ±…‰•°ù¹ÑÉ•ÁÉ¥Í”ñ¥¹ÁÕĞ¹…µ”ô‰½µÁ…¹äˆÉ•ÅÕ¥É•µ…á±•¹Ñ ôˆÈÀÀˆøğ½±…‰•°ø(€€€€€€ñ±…‰•°ùA½ÍÑ”É•¡•É£¤ñ¥¹ÁÕĞ¹…µ”ô‰©½ˆˆµ…á±•¹Ñ ôˆÈÀÀˆøğ½±…‰•°ø(€€€€€€ñ±…‰•°ùY¥±±”ñ¥¹ÁÕĞ¹…µ”ô‰¥Ñäˆµ…á±•¹Ñ ôˆÄÔÀˆøğ½±…‰•°ø(€€€€€€ñ±…‰•°ùµµ…¥°‘”½¹Ñ…Ğñ¥¹ÁÕĞ¹…µ”ô‰•µ…¥°ˆÑåÁ”ô‰•µ…¥°ˆµ…á±•¹Ñ ôˆÈÔĞˆøğ½±…‰•°ø(€€€€€€ñÀ¥ô‰…ÁÁ±¥…Ñ¥½¸µ•‘¥ĞµÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€ñ‘¥Ø±…ÍÌô‰‰…Ñ µ…Ñ¥½¹Ìˆø(€€€€€€€€ñ‰ÕÑÑ½¸ÑåÁ”ô‰ÍÕ‰µ¥Ğˆ±…ÍÌô‰ÁÉ¥µ…Éä½µÁ…Ğˆù¹É•¥ÍÑÉ•Èğ½‰ÕÑÑ½¸ø(€€€€€€€€ñ‰ÕÑÑ½¸ÑåÁ”ô‰‰ÕÑÑ½¸ˆ¥ô‰…ÁÁ±¥…Ñ¥½¸µÁÉ½Á½Í”µ•µ…¥°ˆ±…ÍÌô‰Í•½¹‘…Éä½µÁ…ĞˆùAÉ½Á½Í•È³Še”µµ…¥°ƒ€³Še…‘µ¥¹¥ÍÑÉ…Ñ¥½¸ğ½‰ÕÑÑ½¸ø(€€€€€€€€ñ‰ÕÑÑ½¸ÑåÁ”ô‰‰ÕÑÑ½¸ˆ¥ô‰…ÁÁ±¥…Ñ¥½¸µ•‘¥Ğµ±½Í”ˆ±…ÍÌô‰Í•½¹‘…Éä½µÁ…Ğˆù•Éµ•Èğ½‰ÕÑÑ½¸ø(€€€€€€ğ½‘¥Øø(€€€€ğ½™½É´ø(€€ğ½‘¥…±½œø((€€ñ‘¥…±½œ¥ô‰ÑÉ…­¥¹œµ‘•Ñ…¥±Ìµ‘¥…±½œˆ…É¥„µ±…‰•±±•‘‰äô‰ÑÉ…­¥¹œµ‘•Ñ…¥±ÌµÑ¥Ñ±”ˆø(€€€€ñ™½É´¥ô‰ÑÉ…­¥¹œµ‘•Ñ…¥±Ìµ™½É´ˆø(€€€€€€ñ È¥ô‰ÑÉ…­¥¹œµ‘•Ñ…¥±ÌµÑ¥Ñ±”ˆù5½‘¥™¥•È±”ÍÕ¥Ù¤ğ½ Èø(€€€€€€ñ±…‰•°ùMÑ…ÑÕĞñÍ•±•Ğ¹…µ”ô‰ÍÑ…ÑÕÌˆÉ•ÅÕ¥É•ø(€€€€€€€€ñ½ÁÑ¥½¸Ù…±Õ”ô‰Í•¹Ğˆù¹Ù½ç¥”ğ½½ÁÑ¥½¸ø(€€€€€€€€ñ½ÁÑ¥½¸Ù…±Õ”ô‰É•Á±å}É••¥Ù•ˆùK¥Á½¹Í”É—Õ”ğ½½ÁÑ¥½¸ø(€€€€€€€€ñ½ÁÑ¥½¸Ù…±Õ”ô‰¥¹Ñ•ÉÙ¥•Üˆù¹ÑÉ•Ñ¥•¸ğ½½ÁÑ¥½¸ø(€€€€€€€€ñ½ÁÑ¥½¸Ù…±Õ”ô‰…•ÁÑ•ˆù•ÁÓ¥”ğ½½ÁÑ¥½¸ø(€€€€€€€€ñ½ÁÑ¥½¸Ù…±Õ”ô‰É•©•Ñ•ˆùI•™ÕÏ¥”ğ½½ÁÑ¥½¸ø(€€€€€€ğ½Í•±•Ğøğ½±…‰•°ø(€€€€€€ñ±…‰•°ù9½Ñ”¥¹Ñ•É¹”ñÑ•áÑ…É•„¹…µ”ô‰¹½Ñ•ÌˆÉ½İÌôˆÔˆµ…á±•¹Ñ ôˆÔÀÀÀˆøğ½Ñ•áÑ…É•„øğ½±…‰•°ø(€€€€€€ñÀ¥ô‰ÑÉ…­¥¹œµ‘•Ñ…¥±ÌµÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€ñ‘¥Ø±…ÍÌô‰‰…Ñ µ…Ñ¥½¹Ìˆø(€€€€€€€€ñ‰ÕÑÑ½¸ÑåÁ”ô‰ÍÕ‰µ¥Ğˆ±…ÍÌô‰ÁÉ¥µ…Éä½µÁ…Ğˆù¹É•¥ÍÑÉ•Èğ½‰ÕÑÑ½¸ø(€€€€€€€€ñ‰ÕÑÑ½¸ÑåÁ”ô‰‰ÕÑÑ½¸ˆ¥ô‰ÑÉ…­¥¹œµ‘•Ñ…¥±Ìµ±½Í”ˆ±…ÍÌô‰Í•½¹‘…Éä½µÁ…Ğˆù•Éµ•Èğ½‰ÕÑÑ½¸ø(€€€€€€ğ½‘¥Øø(€€€€ğ½™½É´ø(€€ğ½‘¥…±½œø((€€ñ‘¥…±½œ¥ô‰™½±±½İÕÀµ‘¥…±½œˆ…É¥„µ±…‰•±±•‘‰äô‰™½±±½İÕÀµÑ¥Ñ±”ˆø(€€€€ñ™½É´¥ô‰™½±±½İÕÀµ™½É´ˆø(€€€€€€ñ È¥ô‰™½±±½İÕÀµÑ¥Ñ±”ˆùI•±…¹•Ì•¸±½Ğğ½ Èø(€€€€€€ñÀù[¥É¥™¥•è±”‘•ÍÑ¥¹…Ñ…¥É”•Ğ±”Ñ•áÑ”‘”¡…ÅÕ”É•±…¹”¸ğ½Àø(€€€€€€ñ‘¥Ø¥ô‰™½±±½İÕÀµ‘É…™ÑÌˆøğ½‘¥Øø(€€€€€€ñÀ¥ô‰™½±±½İÕÀµÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€ñ‰ÕÑÑ½¸¥ô‰™½±±½İÕÀµ½¹™¥É´ˆ±…ÍÌô‰ÁÉ¥µ…ÉäˆÑåÁ”ô‰ÍÕ‰µ¥Ğˆù¹Ù½å•È±•ÌÉ•±…¹•Ìğ½‰ÕÑÑ½¸ø(€€€€€€ñ‰ÕÑÑ½¸¥ô‰™½±±½İÕÀµ±½Í”ˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆù•Éµ•Èğ½‰ÕÑÑ½¸ø(€€€€ğ½™½É´ø(€€ğ½‘¥…±½œø((€€ñ‘¥…±½œ¥ô‰‰…Ñ µ‘¥…±½œˆ…É¥„µ±…‰•±±•‘‰äô‰‰…Ñ µÑ¥Ñ±”ˆø(€€€€ñ™½É´¥ô‰‰…Ñ µ™½É´ˆø(€€€€€€ñ È¥ô‰‰…Ñ µÑ¥Ñ±”ˆù½¹™¥Éµ•È³Še•¹Ù½¤É½ÕÃ¤ğ½ Èø(€€€€€€ñÕ°¥ô‰‰…Ñ µÉ•¥Á¥•¹ÑÌˆøğ½Õ°ø(€€€€€€ñÀ¥ô‰‰…Ñ µÅÕ½Ñ„ˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€ñÀ¥ô‰‰…Ñ µÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€ñ‰ÕÑÑ½¸±…ÍÌô‰ÁÉ¥µ…Éäˆ¥ô‰‰…Ñ µ½¹™¥É´ˆÑåÁ”ô‰ÍÕ‰µ¥Ğˆù¹Ù½å•È±•Ì‘½ÍÍ¥•ÉÌğ½‰ÕÑÑ½¸ø(€€€€€€ñ‰ÕÑÑ½¸±…ÍÌô‰Í•½¹‘…Éäˆ¥ô‰‰…Ñ µ…¹•°ˆÑåÁ”ô‰‰ÕÑÑ½¸ˆù•Éµ•Èğ½‰ÕÑÑ½¸ø(€€€€ğ½™½É´ø(€€ğ½‘¥…±½œø((€€ñ‘¥…±½œ¥ô‰Í•¹µ‘¥…±½œˆ…É¥„µ±…‰•±±•‘‰äô‰Í•¹µÑ¥Ñ±”ˆø(€€€€ñ™½É´¥ô‰Í•¹µ™½É´ˆø(€€€€€€ñ È¥ô‰Í•¹µÑ¥Ñ±”ˆùAË¥Á…É•È³Še•¹Ù½¤ğ½ Èø(€€€€€€ñÀ¥ô‰Í•¹µÉ•¥Á¥•¹Ğˆøğ½Àø(€€€€€€ñ±…‰•°¥ô‰Í•¹µÁÉ½Ù¥‘•Èµ±…‰•°ˆù¹Ù½å•È…Ù•ŒñÍ•±•Ğ¥ô‰Í•¹µÁÉ½Ù¥‘•Èˆøñ½ÁÑ¥½¸Ù…±Õ”ô‰µ…¥°ˆùµ…¥°ğ½½ÁÑ¥½¸øñ½ÁÑ¥½¸Ù…±Õ”ô‰½ÕÑ±½½¬ˆù=ÕÑ±½½¬ğ½½ÁÑ¥½¸øğ½Í•±•Ğøğ½±…‰•°ø(€€€€€€ñÀ¥ô‰‰…Ñ µÁÉ½É•ÍÌˆ¡¥‘‘•¸øğ½Àø(€€€€€€ñ±…‰•°ù=‰©•Ğñ¥¹ÁÕĞ¥ô‰Í•¹µÍÕ‰©•Ğˆµ…á±•¹Ñ ôˆÄÈÀˆÉ•ÅÕ¥É•øğ½±…‰•°ø(€€€€€€ñ±…‰•°ù5•ÍÍ…”ñÑ•áÑ…É•„¥ô‰Í•¹µµ•ÍÍ…”ˆÉ½İÌôˆàˆµ…á±•¹Ñ ôˆÄÈÀÀÀˆÉ•ÅÕ¥É•øğ½Ñ•áÑ…É•„øğ½±…‰•°ø(€€€€€€ñ±…‰•°ùX°±•ÑÑÉ”•Ğ©ÕÍÑ¥™¥…Ñ¥™Ì•¸A€ à™¥¡¥•ÉÌ°€ÄÀ5¼…ÔÑ½Ñ…°¤ñ¥¹ÁÕĞ¥ô‰Í•¹µ™¥±•ÌˆÑåÁ”ô‰™¥±”ˆ…•ÁĞôˆ¹Á‘˜±…ÁÁ±¥…Ñ¥½¸½Á‘˜ˆµÕ±Ñ¥Á±”øğ½±…‰•°ø(€€€€€€ñ±…‰•°ù©½ÕÑ•ÈÕ¸A‘”µ•Ì‘½Õµ•¹ÑÌñÍ•±•Ğ¥ô‰Í•¹µ±¥‰É…Éäˆøñ½ÁÑ¥½¸Ù…±Õ”ôˆˆùO¥±•Ñ¥½¹¹•ÈÕ¸‘½Õµ•¹Ğğ½½ÁÑ¥½¸øğ½Í•±•Ğøğ½±…‰•°ø(€€€€€€ñ‰ÕÑÑ½¸¥ô‰Í•¹µ…‘µ‘½Õµ•¹Ğˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ‘¥Í…‰±•ù©½ÕÑ•È±”Ağ½‰ÕÑÑ½¸ø(€€€€€€ñ‰ÕÑÑ½¸¥ô‰Í•¹µÍ•±•Ñ•µ‘½Õµ•¹ÑÌˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ¡¥‘‘•¸øğ½‰ÕÑÑ½¸ø(€€€€€€ñÕ°¥ô‰Í•¹µ‘½Õµ•¹Ğµ±¥ÍĞˆ±…ÍÌô‰Í•¹µ‘½Õµ•¹Ğµ±¥ÍĞˆ…É¥„µ±…‰•°ô‰½Õµ•¹ÑÌ…©½ÕÓ¥Ì‘•ÁÕ¥Ì±„‰¥‰±¥½Ñ£¡ÅÕ”ˆ¡¥‘‘•¸øğ½Õ°ø(€€€€€€ñ‘•Ñ…¥±Ì¥ô‰Í•¹µ…¤ˆø(€€€€€€€€ñÍÕµµ…ÉäùAË¥Á…É•ÈÕ¹”±•ÑÑÉ”…Ù•Œ³Še%ğ½ÍÕµµ…Éäø(€€€€€€€€ñ±…‰•°ù•ÍÉ¥ÁÑ¥½¸‘”³Še½™™É”ñÑ•áÑ…É•„¥ô‰Í•¹µ…¤µ½™™•Èˆµ…á±•¹Ñ ôˆØÀÀÀˆÉ½İÌôˆÌˆøğ½Ñ•áÑ…É•„øğ½±…‰•°ø(€€€€€€€€ñ‘¥Ø±…ÍÌô‰‰…Ñ µ…Ñ¥½¹Ìˆø(€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰Í•¹µ…¤µÁÉ½™¥±”ˆ±…ÍÌô‰Í•½¹‘…Éä½µÁ…ĞˆÑåÁ”ô‰‰ÕÑÑ½¸ˆùI•ÁÉ•¹‘É”µ•Ì½µÃ¥Ñ•¹•Ì•Ğ±…¹Õ•Ìğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ñ±…‰•°ùX•¹É•¥ÍÑË¤ñÍ•±•Ğ¥ô‰Í•¹µ…¤µÙ…É¥…¹Ğˆøñ½ÁÑ¥½¸Ù…±Õ”ôˆˆù¡½¥Í¥ÈÕ¸Xğ½½ÁÑ¥½¸øğ½Í•±•Ğøğ½±…‰•°ø(€€€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰Í•¹µ…¤µÕÍ”µÙ…É¥…¹Ğˆ±…ÍÌô‰Í•½¹‘…Éä½µÁ…ĞˆÑåÁ”ô‰‰ÕÑÑ½¸ˆùI•ÁÉ•¹‘É”±”½¹Ñ•¹Ô‘ÔXğ½‰ÕÑÑ½¸ø(€€€€€€€€ğ½‘¥Øø(€€€€€€€€ñÀ¥ô‰Í•¹µ…¤µÍ½ÕÉ”µÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€€€ñ±…‰•°ùáÃ¥É¥•¹”•Ğ½µÃ¥Ñ•¹•ÌÁ•ÉÑ¥¹•¹Ñ•ÌñÑ•áÑ…É•„¥ô‰Í•¹µ…¤µØˆµ…á±•¹Ñ ôˆĞÀÀÀˆÉ½İÌôˆÌˆøğ½Ñ•áÑ…É•„øğ½±…‰•°ø(€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰Í•¹µ…¤µ•¹•É…Ñ”ˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆù¥»¥É•È±„±•ÑÑÉ”ğ½‰ÕÑÑ½¸ø(€€€€€€ğ½‘•Ñ…¥±Ìø(€€€€€€ñÍ•Ñ¥½¸¥ô‰Í•¹µÉ•Ù¥•Üˆ¡¥‘‘•¸Ñ…‰¥¹‘•àôˆ´Äˆ…É¥„µ±…‰•°ô‰Á•ËÔ‘Ôµ•ÍÍ…”ˆø(€€€€€€€€ñ Ì¥ô‰Í•¹µÁÉ•Ù¥•ÜµÍÕ‰©•Ğˆøğ½ Ìø(€€€€€€€€ñÀ¥ô‰Í•¹µÁÉ•Ù¥•Üµµ•ÍÍ…”ˆøğ½Àø(€€€€€€€€ñÀ¥ô‰Í•¹µÁÉ•Ù¥•Üµ™¥±•Ìˆøğ½Àø(€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰Í•¹µ•‘¥Ğˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆù5½‘¥™¥•Èğ½‰ÕÑÑ½¸ø(€€€€€€ğ½Í•Ñ¥½¸ø(€€€€€€ñÀ¥ô‰Í•¹µÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€ñ‰ÕÑÑ½¸¥ô‰Í•¹µÍ…Ù”µ‘É…™Ğˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆù½¹Í•ÉÙ•È±”‰É½Õ¥±±½¸‘…¹Ì•Ğ½¹±•Ğğ½‰ÕÑÑ½¸ø(€€€€€€ñ‰ÕÑÑ½¸¥ô‰Í•¹µÍÕ‰µ¥Ğˆ±…ÍÌô‰ÁÉ¥µ…ÉäˆÑåÁ”ô‰ÍÕ‰µ¥Ğˆù½¹ÑËÑ±”™¥¹…°ğ½‰ÕÑÑ½¸ø(€€€€€€ñ‰ÕÑÑ½¸¥ô‰Í•¹µÍ­¥Àˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ¡¥‘‘•¸ùA…ÍÍ•È”‘½ÍÍ¥•Èğ½‰ÕÑÑ½¸ø(€€€€€€ñ‰ÕÑÑ½¸¥ô‰Í•¹µ…¹•°ˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆù•Éµ•Èğ½‰ÕÑÑ½¸ø(€€€€ğ½™½É´ø(€€ğ½‘¥…±½œø((€€ñ‘¥…±½œ¥ô‰©½ˆµ½µÁ…¹äµ‘¥…±½œˆ…É¥„µ±…‰•±±•‘‰äô‰©½ˆµ½µÁ…¹äµ¡•…‘¥¹œˆø(€€€€ñ™½É´¥ô‰©½ˆµ½µÁ…¹äµ™½É´ˆø(€€€€€€ñ È¥ô‰©½ˆµ½µÁ…¹äµ¡•…‘¥¹œˆù½µÁ³¥Ñ•È³Še•µÁ±½å•ÕÈğ½ Èø(€€€€€€ñÀ¥ô‰©½ˆµ½µÁ…¹äµÑ¥Ñ±”ˆøğ½Àø(€€€€€€ñÀù3Še…¹¹½¹”¹”ÁË¥¥Í”Á…Ì±…¥É•µ•¹Ğ³Še•¹ÑÉ•ÁÉ¥Í”¸[¥É¥™¥•èÍ½¸¹½´ÍÕÈ±„Á…”Í½ÕÉ”…Ù…¹Ğ‘”Ë¥•È±”‘½ÍÍ¥•È¸ğ½Àø(€€€€€€ñ„¥ô‰©½ˆµ½µÁ…¹äµÍ½ÕÉ”ˆ¡É•˜ôˆŒˆÑ…É•Ğô‰}‰±…¹¬ˆÉ•°ô‰¹½½Á•¹•È¹½É•™•ÉÉ•Èˆù[¥É¥™¥•È³Še…¹¹½¹”ğ½„ø(€€€€€€ñ±…‰•°ù9½´‘”³Še•¹ÑÉ•ÁÉ¥Í”ñ¥¹ÁÕĞ¥ô‰©½ˆµ½µÁ…¹äµ¹…µ”ˆÑåÁ”ô‰Ñ•áĞˆµ…á±•¹Ñ ôˆÈÀÀˆÉ•ÅÕ¥É•…ÕÑ½½µÁ±•Ñ”ô‰½É…¹¥é…Ñ¥½¸ˆøğ½±…‰•°ø(€€€€€€ñÀ¥ô‰©½ˆµ½µÁ…¹äµÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½Àø(€€€€€€ñ‘¥Ø±…ÍÌô‰‰…Ñ µ…Ñ¥½¹Ìˆøñ‰ÕÑÑ½¸¥ô‰©½ˆµ½µÁ…¹äµÍÕ‰µ¥Ğˆ±…ÍÌô‰ÁÉ¥µ…ÉäˆÑåÁ”ô‰ÍÕ‰µ¥ĞˆùË¥•È±”‘½ÍÍ¥•Èğ½‰ÕÑÑ½¸ø(€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰©½ˆµ½µÁ…¹äµ…¹•°ˆ±…ÍÌô‰Í•½¹‘…ÉäˆÑåÁ”ô‰‰ÕÑÑ½¸ˆù¹¹Õ±•Èğ½‰ÕÑÑ½¸øğ½‘¥Øø(€€€€ğ½™½É´ø(€€ğ½‘¥…±½œø((€€ñ‘¥…±½œ¥ô‰±½¥¸µ‘¥…±½œˆø(€€€€ñ™½É´¥ô‰±½¥¸µ™½É´ˆø(€€€€€€ñ‰ÕÑÑ½¸ÑåÁ”ô‰‰ÕÑÑ½¸ˆ¥ô‰±½Í”µ±½¥¸ˆ±…ÍÌô‰±½Í”ˆ…É¥„µ±…‰•°ô‰•Éµ•Èˆû\ğ½‰ÕÑÑ½¸ø(€€€€€€ñÍÁ…¸±…ÍÌô‰‘¥…±½œµ±½¼ˆù@ğ½ÍÁ…¸ø(€€€€€€ñ È¥ô‰…ÕÑ µÑ¥Ñ±”ˆù½¹¹•á¥½¸ğ½ Èø(€€€€€€ñÀ¥ô‰…ÕÑ µ‘•ÍÉ¥ÁÑ¥½¸ˆùI•ÑÉ½ÕÙ•èÙ½ÑÉ”½µÁÑ”…¹‘¥‘…ÑÕÉ”AÉ¼•ĞŸ¥É•èÙ½Ì…¹‘¥‘…ÑÕÉ•Ì‘•ÁÕ¥Ì±”Í¥Ñ”¸ğ½Àø(€€€€€€ñ‘¥Ø±…ÍÌô‰…ÕÑ µµ½‘•Ìˆ…É¥„µ±…‰•°ô‰½¹¹•á¥½¸½Ô¥¹ÍÉ¥ÁÑ¥½¸ˆøñ‰ÕÑÑ½¸¥ô‰…ÕÑ µµ½‘”µÍ¥¹¥¸ˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰Í•½¹‘…Éä½µÁ…Ğˆ…É¥„µÁÉ•ÍÍ•ô‰ÑÉÕ”ˆùM”½¹¹•Ñ•Èğ½‰ÕÑÑ½¸øñ‰ÕÑÑ½¸¥ô‰…ÕÑ µµ½‘”µÍ¥¹ÕÀˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰Í•½¹‘…Éä½µÁ…Ğˆ…É¥„µÁÉ•ÍÍ•ô‰™…±Í”ˆùË¥•ÈÕ¸½µÁÑ”ğ½‰ÕÑÑ½¸øğ½‘¥Øø(€€€€€€ñ±…‰•°ù‘É•ÍÍ””µµ…¥°ñ¥¹ÁÕĞ¥ô‰•µ…¥°ˆÑåÁ”ô‰•µ…¥°ˆ…ÕÑ½½µÁ±•Ñ”ô‰•µ…¥°ˆÉ•ÅÕ¥É•øğ½±…‰•°ø(€€€€€€ñ±…‰•°ù5½Ğ‘”Á…ÍÍ”ñ¥¹ÁÕĞ¥ô‰Á…ÍÍİ½ÉˆÑåÁ”ô‰Á…ÍÍİ½Éˆ…ÕÑ½½µÁ±•Ñ”ô‰ÕÉÉ•¹ĞµÁ…ÍÍİ½ÉˆÉ•ÅÕ¥É•øğ½±…‰•°ø(€€€€€€ñ±…‰•°¥ô‰Í¥¹ÕÀµ½¹™¥É´µİÉ…ÁÁ•Èˆ¡¥‘‘•¸ù½¹™¥Éµ•È±”µ½Ğ‘”Á…ÍÍ”ñ¥¹ÁÕĞ¥ô‰Í¥¹ÕÀµ½¹™¥É´ˆÑåÁ”ô‰Á…ÍÍİ½Éˆ…ÕÑ½½µÁ±•Ñ”ô‰¹•ÜµÁ…ÍÍİ½Éˆµ¥¹±•¹Ñ ôˆàˆµ…á±•¹Ñ ôˆÄÈàˆ‘¥Í…‰±•øğ½±…‰•°ø(€€€€€€ñÀ¥ô‰Í¥¹ÕÀµ¹½Ñ¥”ˆ±…ÍÌô‰…ÕÑ µ¹½Ñ¥”ˆ¡¥‘‘•¸ùY½ÑÉ”½µÁÑ”½µµ•¹”…Ù•Œ€ÌÉ•¡•É¡•ÌÉ…ÑÕ¥Ñ•ÌÁ…Èµ½¥Ì…ÔÑ½Ñ…°°•¹ÑÉ”±•ÌÉ•¡•É¡•Ì“Še•¹ÑÉ•ÁÉ¥Í•Ì•Ğ±•ÌÉ•¡•É¡•Ì%¹Ñ•É¹•Ğ¸1„½¹™¥Éµ…Ñ¥½¸‘”Ù½ÑÉ””µµ…¥°•ÍĞ»¥•ÍÍ…¥É”¸½¹ÍÕ±Ñ•è±•Ì€ñ„¡É•˜ôˆ¸¸½Ø¹¡Ñµ°ˆÑ…É•Ğô‰}‰±…¹¬ˆÉ•°ô‰¹½½Á•¹•È¹½É•™•ÉÉ•Èˆù½¹‘¥Ñ¥½¹ÌŸ¥»¥É…±•Ìğ½„ø•Ğ±„€ñ„¡É•˜ôˆ¸¸½ÁÉ¥Ù…äˆÑ…É•Ğô‰}‰±…¹¬ˆÉ•°ô‰¹½½Á•¹•È¹½É•™•ÉÉ•ÈˆùÁ½±¥Ñ¥ÅÕ”‘”½¹™¥‘•¹Ñ¥…±¥Ó¤ğ½„ø¸ğ½Àø(€€€€€€ñ‰ÕÑÑ½¸¥ô‰Á…ÍÍİ½Éµ™½É½ĞˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰Í•½¹‘…Éäˆù5½Ğ‘”Á…ÍÍ”½Õ‰±§¤€üğ½‰ÕÑÑ½¸ø(€€€€€€ñ‰ÕÑÑ½¸¥ô‰Í¥¹ÕÀµÉ•Í•¹ˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰Í•½¹‘…Éäˆ¡¥‘‘•¸ùI•¹Ù½å•È±”µ•ÍÍ…”‘”½¹™¥Éµ…Ñ¥½¸ğ½‰ÕÑÑ½¸ø(€€€€€€ñ‘¥Ø¥ô‰±½¥¸µµ•ÍÍ…”ˆ±…ÍÌô‰µ•ÍÍ…”ˆÉ½±”ô‰ÍÑ…ÑÕÌˆøğ½‘¥Øø(€€€€€€ñ‰ÕÑÑ½¸¥ô‰±½¥¸µÍÕ‰µ¥Ğˆ±…ÍÌô‰ÁÉ¥µ…Éä™Õ±°ˆÑåÁ”ô‰ÍÕ‰µ¥ĞˆùM”½¹¹•Ñ•Èğ½‰ÕÑÑ½¸ø(€€€€€€ñ‰ÕÑÑ½¸¥ô‰µ¥É½Í½™ĞµÍ¥¹¥¸ˆ±…ÍÌô‰Í•½¹‘…Éä™Õ±°ˆÑåÁ”ô‰‰ÕÑÑ½¸ˆù½¹Ñ¥¹Õ•È…Ù•Œ5¥É½Í½™Ğğ½‰ÕÑÑ½¸ø(€€€€€€ñÍµ…±°ùY½Ì¥‘•¹Ñ¥™¥…¹ÑÌÍ½¹ĞÑÉ…¹Íµ¥Ì‘¥É•Ñ•µ•¹Ğ…ÔÍ•ÉÙ¥”…ÕÑ¡•¹Ñ¥™¥…Ñ¥½¸Ï¥ÕÉ¥Ï¤‘”…¹‘¥‘…ÑÕÉ”AÉ¼¸ğ½Íµ…±°ø(€€€€ğ½™½É´ø(€€ğ½‘¥…±½œø((€€ñ‘¥…±½œ¥ô‰Á…ÍÍİ½Éµ‘¥…±½œˆ…É¥„µ±…‰•±±•‘‰äô‰Á…ÍÍİ½Éµ‘¥…±½œµÑ¥Ñ±”ˆø(€€€€ñ™½É´¥ô‰Á…ÍÍİ½Éµ™½É´ˆ±…ÍÌô‰ÁÉ½™¥±”µ™½É´ˆø(€€€€€€ñ È¥ô‰Á…ÍÍİ½Éµ‘¥…±½œµÑ¥Ñ±”ˆ±…ÍÌô‰İ¥‘”ˆù5½‘¥™¥•Èµ½¸µ½Ğ‘”Á…ÍÍ”ğ½ Èø(€€€€€€ñÀ¥ô‰Á…ÍÍİ½Éµ…½Õ¹Ğˆ±…ÍÌô‰İ¥‘”ˆøğ½Àø(€€€€€€ñ±…‰•°±…ÍÌô‰İ¥‘”ˆù9½ÕÙ•…Ôµ½Ğ‘”Á…ÍÍ”ñ¥¹ÁÕĞ¥ô‰Á…ÍÍİ½Éµ¹•ÜˆÑåÁ”ô‰Á…ÍÍİ½ÉˆÉ•ÅÕ¥É•µ¥¹±•¹Ñ ôˆàˆµ…á±•¹Ñ ôˆÄÈàˆ…ÕÑ½½µÁ±•Ñ”ô‰¹•ÜµÁ…ÍÍİ½Éˆøğ½±…‰•°ø(€€€€€€ñ±…‰•°±…ÍÌô‰İ¥‘”ˆù½¹™¥Éµ•È±”¹½ÕÙ•…Ôµ½Ğ‘”Á…ÍÍ”ñ¥¹ÁÕĞ¥ô‰Á…ÍÍİ½Éµ½¹™¥É´ˆÑåÁ”ô‰Á…ÍÍİ½ÉˆÉ•ÅÕ¥É•µ¥¹±•¹Ñ ôˆàˆµ…á±•¹Ñ ôˆÄÈàˆ…ÕÑ½½µÁ±•Ñ”ô‰¹•ÜµÁ…ÍÍİ½Éˆøğ½±…‰•°ø(€€€€€€ñÀ¥ô‰Á…ÍÍİ½ÉµÍÑ…ÑÕÌˆÉ½±”ô‰ÍÑ…ÑÕÌˆ±…ÍÌô‰İ¥‘”ˆøğ½Àø(€€€€€€ñ‘¥Ø±…ÍÌô‰İ¥‘”‰…Ñ µ…Ñ¥½¹Ìˆøñ‰ÕÑÑ½¸¥ô‰Á…ÍÍİ½ÉµÍ…Ù”ˆÑåÁ”ô‰ÍÕ‰µ¥Ğˆ±…ÍÌô‰ÁÉ¥µ…Éäˆù¹É•¥ÍÑÉ•È±”¹½ÕÙ•…Ôµ½Ğ‘”Á…ÍÍ”ğ½‰ÕÑÑ½¸ø(€€€€€€€€ñ‰ÕÑÑ½¸¥ô‰Á…ÍÍİ½Éµ±½Í”ˆÑåÁ”ô‰‰ÕÑÑ½¸ˆ±…ÍÌô‰Í•½¹‘…Éäˆù•Éµ•Èğ½‰ÕÑÑ½¸øğ½‘¥Øø(€€€€ğ½™½É´ø(€€ğ½‘¥…±½œø((€€ñÍÉ¥ÁĞÍÉŒô‰½¹™¥œ¹©Ìˆøğ½ÍÉ¥ÁĞø(€€ñÍÉ¥ÁĞÍÉŒô‰‰…­ÕÀ¹©ÌıØôÈÀÈØÄÄÄàˆøğ½ÍÉ¥ÁĞø(€€ñÍÉ¥ÁĞÍÉŒô‰Á‘˜µ¥µÁ½ÉĞ¹©ÌıØôÈÀÈØÄÄÄàˆøğ½ÍÉ¥ÁĞø(€€ñÍÉ¥ÁĞÍÉŒô‰Øµ¥µÁ½ÉĞ¹©ÌıØôÈÀÈØÄÄÄàˆøğ½ÍÉ¥ÁĞø(€€ñÍÉ¥ÁĞÍÉŒô‰…‘µ¥¸µÑ½½±Ì¹©ÌıØôÈÀÈØÄÄÄàˆøğ½ÍÉ¥ÁĞø(€€ñÍÉ¥ÁĞÍÉŒô‰Øµİ½É¹©ÌıØôÈÀÈØÄÄÈØµØµÍÑÕ‘¥¼ˆøğ½ÍÉ¥ÁĞø(€€ñÍÉ¥ÁĞÍÉŒô‰ØµÉ•¹‘•È¹©ÌıØôÈÀÈØÄÄÈØµØµÍÑÕ‘¥¼ˆøğ½ÍÉ¥ÁĞø(€€ñÍÉ¥ÁĞÍÉŒô‰…½Õ¹ĞµÍ¥¹ÕÀ¹©ÌıØôÈÀÈØÄÄÄàˆøğ½ÍÉ¥ÁĞø(€€ñÍÉ¥ÁĞÍÉŒô‰…ÁÀ¹©ÌıØôÈÀÈØÄÈÀÜµ½µÁ…¹äµÍ•…É µ™É•Í¡¹•ÍÌˆøğ½ÍÉ¥ÁĞø(ñÍÉ¥ÁĞÍÉŒô‰‘½Õµ•¹ÑÌµ¹…Ù¥…Ñ¥½¸¹©ÌıØôÈÀÈØÄÄÈÈˆøğ½ÍÉ¥ÁĞø(ñÍÉ¥ÁĞÍÉŒô‰ØµÁÉ½É•ÍÍ¥Ù”¹©ÌıØôÈÀÈØÄÄÈÌµ•Í…Á”µÍ½Á”ˆøğ½ÍÉ¥ÁĞø(ğ½‰½‘äø(ğ½¡Ñµ°ø
