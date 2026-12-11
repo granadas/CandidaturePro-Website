@@ -76,10 +76,17 @@ test("atomic provider and automatic reservations enforce the 70 Premium / 30 sha
   ];
   const sharedResults = await Promise.all(sharedWork);
   assert.equal(sharedResults.filter(result => result === "t").length, 30, "Free and automatic work share at most 30 units");
-  assert.equal(psql(["-c", `SELECT (SELECT sum(credits) FROM public.provider_credit_usage WHERE budget_bucket = 'premium')::text || '|' ||
+  const [premiumUsed, sharedProviderUsed, refreshUsed] = psql(["-c", `SELECT
+    (SELECT sum(credits) FROM public.provider_credit_usage WHERE budget_bucket = 'premium')::text || '|' ||
     (SELECT sum(credits) FROM public.provider_credit_usage WHERE budget_bucket = 'shared')::text || '|' ||
-    (SELECT sum(credits_used) FROM public.job_market_refresh_runs WHERE id::text LIKE '50000000-%')::text`]),
-    "70|20|10", "the Premium reserve remains separate while shared work includes refresh jobs");
+    (SELECT sum(credits_used) FROM public.job_market_refresh_runs WHERE id::text LIKE '50000000-%')::text`])
+    .split("|").map(Number);
+  assert.equal(premiumUsed, 70, "Premium remains isolated at 70 units");
+  assert.equal(sharedProviderUsed + refreshUsed, 30, "Free and refresh calls share the remaining 30 units");
+  assert.ok(sharedProviderUsed >= 15 && sharedProviderUsed <= 20,
+    "concurrent shared-pool results may vary, but Free calls cannot exceed their 20 requests");
+  assert.ok(refreshUsed >= 10 && refreshUsed <= 15,
+    "concurrent shared-pool results may vary, but refresh calls cannot exceed their 15 requests");
   assert.equal(psql(["-c", `SELECT ((SELECT sum(credits) FROM public.provider_credit_usage) +
     (SELECT sum(credits_used) FROM public.job_market_refresh_runs WHERE id::text LIKE '50000000-%'))::text`]), "100");
   assert.equal(await psqlAsync(`SET ROLE service_role; SELECT public.provider_api_credit_available('${freeIds[0]}')`), "f",
