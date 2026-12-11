@@ -205,6 +205,12 @@ async function openFixture(plan, viewport = { width: 390, height: 844 }, options
           if (closed) activeSessionLedger.delete(userId);
           payload = { enabled: true, closed };
         }
+      } else if (body.action === "company_search" && body.payload?.complete !== true) {
+        payload = {
+          source: "cache",
+          quota: { premium: false, used: 1, limit: 3 },
+          companies: [{ company_name: "Entreprise fictive", city: "Genève", sector: "Tous les secteurs", company_status: "active" }]
+        };
       } else {
         status = 403;
         payload = { message: "Quota Free simulé atteint (3/3)." };
