@@ -1223,7 +1223,11 @@ function json(body: unknown, status: number) {
   );
 }
 
-async function requireAuthenticatedUser(auth: string) {
+type AuthenticatedUserResult =
+  | { ok: true; user: { id: string } }
+  | { ok: false; response: Response };
+
+async function requireAuthenticatedUser(auth: string): Promise<AuthenticatedUserResult> {
 
   const supabaseUrl =
     Deno.env.get("SUPABASE_URL") ?? "";
