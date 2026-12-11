@@ -52,7 +52,7 @@ test("Premium UI selects live billing only after the server marks it available",
 });
 
 test("public pricing and signup copy agree on three free monthly searches", () => {
-  has(homepage, /Recherches d’entreprises et Internet \/ mois<\/span><b>3<\/b>/, "public pricing limit");
+  has(homepage, /Recherches d’entreprises et Internet \/ mois<\/span><b>3 au total<\/b>/, "public pricing limit");
   has(homepage, /effectuer 3 recherches par mois au total, entre les recherches d’entreprises et les recherches Internet/, "public FAQ limit");
   has(homepage, /service en ligne/i, "website-first presentation");
   assert.doesNotMatch(homepage, /5 candidatures par mois/);
