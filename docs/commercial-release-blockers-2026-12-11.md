@@ -8,10 +8,9 @@ Les recherches Free par fournisseur passent par `consume_my_company_search()`, m
 
 ### Correction nécessaire
 
-- Introduire une autorisation de recherche atomique, liée à l’utilisateur et à une demande unique, qui comptabilise un seul essai malgré les reprises réseau.
-- Servir les recherches en cache via un RPC qui vérifie cette autorisation; retirer aux rôles clients l’exécution directe des anciens RPC non comptabilisés.
-- Faire vérifier le même droit par `app-services` avant toute recherche externe, pour empêcher un appel Edge Function direct de contourner le quota.
-- Tester Free à 0, 2, 3 et 4 requêtes; Premium; appels RPC et Edge Function directs; répétition d’un même identifiant; concurrence; changement de mois; cache vide/présent.
+- Un correctif préparé dans la PR brouillon dédiée fait passer les cache hits et les recherches externes par `app-services`, consomme une recherche avant le retour cache et réserve les anciens RPC de lecture aux rôles serveur.
+- La migration correspondante n’est pas appliquée. L’accès direct peut donc encore contourner la limite sur le site en production jusqu’à une réconciliation de schéma approuvée.
+- Les tests ajoutés couvrent le routage vers le serveur, le refus d’accès client et les ACL dans PostgreSQL jetable. Les scénarios complets Free/Premium, concurrence et bascule mensuelle restent à valider avant production.
 
 Cette correction exige un changement de schéma/droits. Elle doit attendre une voie de réconciliation Supabase approuvée; aucune migration déjà refusée n’a été relancée.
 
