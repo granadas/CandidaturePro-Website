@@ -103,10 +103,6 @@ revoke all on function public.get_company_search_cache_for_service(text, text, t
 grant execute on function public.get_company_search_cache_for_service(text, text, text, text)
   to service_role;
 
--- Old clients must not be able to read these caches without a quota check.
-revoke execute on function public.get_cached_company_search(text, text, text)
-  from public, anon, authenticated;
-revoke execute on function public.get_geocoded_company_search(text, text, text)
-  from public, anon, authenticated;
-revoke execute on function public.get_reusable_company_search(text, text, text)
-  from public, anon, authenticated;
+-- Keep the legacy client grants during the additive rollout phase. The app
+-- and Edge Function must first be deployed and verified against this RPC.
+-- A follow-up migration revokes the old direct-read RPCs after that rollout.
