@@ -24,4 +24,13 @@ Do not merge this PR together with either source PR. If this integration PR is a
 
 Repository workflows on this branch run source checks, isolated tests, Deno checks, and disposable PostgreSQL fixtures. The reviewed workflow files contain no Supabase CLI deployment, migration push, Edge Function deploy, production credential, or hosting deployment step. Supabase's native GitHub integration was reported disconnected. External hosting or organization-level automation outside this repository was not inspectable here; confirm it independently before any future merge to `main`.
 
+For a future quota-guard rollout, preserve compatibility in two database phases:
+
+1. Apply `20261211130000_route_company_search_cache_through_server.sql` first. It adds the service-only cache RPC and deliberately leaves the old client grants in place.
+2. Deploy the updated `app-services` Edge Function, then publish the updated web app. Verify cache reads use `app-services` and count against the user's quota; verify provider searches still call the provider only after the global budget and user quota checks pass.
+3. Apply `20261212140000_revoke_direct_company_search_cache_reads.sql` only after the new route is live. It removes client access to the three old cache-read RPCs and closes the bypass.
+4. Confirm the three old RPCs reject `authenticated`, the new RPC rejects client roles and accepts only `service_role`, and repeat the quota/ownership checks in production read-only mode.
+
+Do not deploy the revoke phase before the new client and Edge Function are available: older clients would lose cache search. Do not deploy the new Edge Function before the additive phase: its service-only cache RPC would not yet exist. Use a staged Supabase branch and a controlled production window; neither migration has been applied by this preparation.
+
 The PR is intentionally a draft. No merge or production migration is authorized by this document.
