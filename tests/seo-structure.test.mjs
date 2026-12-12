@@ -40,6 +40,7 @@ test("robots.txt advertises a sitemap containing public pages only", () => {
   assert.match(robots, /Sitemap: https:\/\/candidaturepro\.ch\/sitemap\.xml/);
   assert.match(sitemap, /https:\/\/candidaturepro\.ch\/app\/cv-modeles/);
   assert.match(sitemap, /https:\/\/candidaturepro\.ch\/privacy/);
+  assert.match(sitemap, /https:\/\/candidaturepro\.ch\/cgv\.html/);
   assert.doesNotMatch(sitemap, /\/app\/?(?:<|\s)/);
 });
 
@@ -65,9 +66,22 @@ test("public landing page declares the canonical homepage URL", () => {
   assert.match(home, /<link rel="canonical" href="https:\/\/candidaturepro\.ch\/"\s*\/?\s*>/i);
 });
 
+test("the public landing page exposes share metadata and valid WebSite structured data", () => {
+  assert.match(home, /<meta property="og:url" content="https:\\/\\/candidaturepro\\.ch\\/"\\s*\\/?\\s*>/i);
+  assert.match(home, /<meta property="og:locale" content="fr_CH"\\s*\\/?\\s*>/i);
+  assert.match(home, /<meta name="twitter:card" content="summary"\\s*\\/?\\s*>/i);
+  const jsonLd = home.match(/<script type="application\\/ld\\+json">([\\s\\S]*?)<\\/script>/i)?.[1];
+  assert.ok(jsonLd, "homepage must expose JSON-LD");
+  const schema = JSON.parse(jsonLd);
+  assert.equal(schema["@context"], "https://schema.org");
+  assert.equal(schema["@type"], "WebSite");
+  assert.equal(schema.url, "https://candidaturepro.ch/");
+  assert.equal(schema.inLanguage, "fr-CH");
+});
+
 test("the sitemap lastmod dates reflect the revised public pages", () => {
   const sitemap = read("../sitemap.xml");
-  assert.match(sitemap, /<loc>https:\/\/candidaturepro\.ch\/<\/loc><lastmod>2026-12-11<\/lastmod>/);
+  assert.match(sitemap, /<loc>https:\/\/candidaturepro\.ch\/<\/loc><lastmod>2026-12-12<\/lastmod>/);
   assert.match(sitemap, /<loc>https:\/\/candidaturepro\.ch\/privacy<\/loc><lastmod>2026-12-11<\/lastmod>/);
 });
 
