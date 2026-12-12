@@ -98,7 +98,6 @@ test("production SQL corrections preserve Premium and server-only cache rules in
     "ALTER TABLE public.web_cv_variants ENABLE ROW LEVEL SECURITY;",
     "CREATE POLICY own_cv_rows ON public.web_cv_variants FOR ALL TO authenticated USING (user_id = (SELECT auth.uid())) WITH CHECK (user_id = (SELECT auth.uid()));",
     "GRANT SELECT, INSERT, UPDATE, DELETE ON public.web_cv_variants TO authenticated;",
-    "GRANT SELECT ON public.profiles TO authenticated;",
     "INSERT INTO public.web_cv_variants(id, user_id, fields) VALUES",
     "  ('premium-edit', '10000000-0000-0000-0000-000000000001', '{\"template\":\"classic\"}'),",
     "  ('free-edit', '10000000-0000-0000-0000-000000000002', '{\"template\":\"classic\"}');"
@@ -120,6 +119,22 @@ test("production SQL corrections preserve Premium and server-only cache rules in
     import.meta.url
   ).pathname;
   psql(["-f", quotaCacheMigration]);
+
+  const legacyReadsAvailableDuringRollout = psql(["-A", "-t", "-c", [
+    "SELECT bool_and(has_function_privilege('authenticated', p.oid, 'EXECUTE'))",
+    "FROM pg_proc p WHERE p.oid IN (",
+    "  'public.get_cached_company_search(text,text,text)'::regprocedure,",
+    "  'public.get_geocoded_company_search(text,text,text)'::regprocedure,",
+    "  'public.get_reusable_company_search(text,text,text)'::regprocedure",
+    ")"
+  ].join("\n")]).trim();
+  assert.equal(legacyReadsAvailableDuringRollout, "t",
+    "the additive migration preserves old clients until new app-services is deployed");
+  const revokeCacheReadMigration = new URL(
+    "../supabase/migrations/20261212140000_revoke_direct_company_search_cache_reads.sql",
+    import.meta.url
+  ).pathname;
+  psql(["-f", revokeCacheReadMigration]);
 
   const cachePrivileges = psql(["-A", "-t", "-c", [
     "SELECT bool_and(",
