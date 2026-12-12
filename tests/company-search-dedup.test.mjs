@@ -61,7 +61,7 @@ test("street-only results and non-automotive fuel stations are excluded", () => 
 });
 
 test("search results still pass through deduplication for cache and live provider results", () => {
-  assert.match(js, /companyResults = usableCachedCompanies/);
-  assert.match(js, /const usableCachedCompanies = uniqueSearchableCompanies\(cachedCompanies\)/);
+  assert.match(js, /result\.source === "cache" \? rawCompanies/);
   assert.match(js, /companyResults = uniqueSearchableCompanies\(displayCompanies\.map\(normalizeCompany\)\)/);
+  assert.doesNotMatch(js, /supabaseRpc\("get_(?:cached|geocoded|reusable)_company_search"/);
 });

@@ -1075,90 +1075,46 @@
     const sector = document.querySelector("#company-sector").value.trim();
     const city = document.querySelector("#company-city").value.trim();
     const radius = document.querySelector("#company-radius").value;
-    message.textContent = "Recherche dans la base entreprises…";
+    message.textContent = complete ? "Recherche Internet en cours…" : "Recherche dans la base entreprises…";
     source.textContent = "";
-
-    const cached = await supabaseRpc("get_cached_company_search", {
-      p_sector: sector,
-      p_city: city,
-      p_radius: radius
-    });
-    const cachedCompanies = Array.isArray(cached) ? cached.map(normalizeCompany) : [];
-    const usableCachedCompanies = uniqueSearchableCompanies(cachedCompanies);
-    // A fresh cache containing only excluded/invalid entries must not block discovery.
-    if (usableCachedCompanies.length && !complete) {
-      companyResults = usableCachedCompanies;
-      renderCompanies();
-      source.textContent = "Base entreprises • sans crédit API";
-      message.textContent = companyResults.length + " entreprise" + (companyResults.length > 1 ? "s trouvées." : " trouvée.") +
-        (cachedCompanies.length >= 100 ? " Au moins 100 fiches ont été récupérées : la liste peut être incomplète. Affinez la ville ou le rayon." : "");
-      await supabaseRpc("record_company_search_event", { p_sector: sector || "Tous les secteurs", p_city: city });
-      return;
-    }
-
-    if (!complete) {
-      const geographic = await supabaseRpc("get_geocoded_company_search", {
-        p_sector: sector, p_city: city, p_radius: radius
-      });
-      const reusable = Array.isArray(geographic) && geographic.length ? geographic :
-        await supabaseRpc("get_reusable_company_search", {
-          p_sector: sector, p_city: city, p_radius: radius
-        });
-      const known = uniqueSearchableCompanies((Array.isArray(reusable) ? reusable : []).map(normalizeCompany));
-      if (known.length) {
-        companyResults = known;
-        renderCompanies();
-        source.textContent = "Base entreprises • sans crédit API";
-        message.textContent = known.length + " entreprise(s) enregistrée(s) dans ce périmètre. " +
-          "La liste peut être incomplète pour ce rayon. ";
-        const completion = document.createElement("button");
-        completion.type = "button";
-        completion.className = "secondary compact";
-        completion.textContent = "Compléter par Internet (utilise le quota de recherche)";
-        completion.addEventListener("click", async () => {
-          if (companySearchRunning) return;
-          companySearchRunning = completion.disabled = true;
-          try { await searchCompanies({ complete: true }); }
-          catch (error) {
-            message.textContent = companySearchFallbackNotice(error?.message, companyResults.length);
-          }
-          finally { companySearchRunning = completion.disabled = false; }
-        });
-        message.append(completion);
-        await supabaseRpc("record_company_search_event", { p_sector: sector || "Tous les secteurs", p_city: city });
-        return;
-      }
-    }
-
-    message.textContent = "Recherche Internet en cours…";
     const result = await invokeEdgeFunction("app-services", {
       action: "company_search",
-      payload: { sector, city, radius }
+      payload: { sector, city, radius, complete }
     });
     const quota = result.quota || {};
     const rawCompanies = Array.isArray(result.companies) ? result.companies : [];
-    // app-services writes provider-validated results to the shared cache server-side.
-    const verified = rawCompanies.length ? await supabaseRpc("get_cached_company_search", {
-      p_sector: sector,
-      p_city: city,
-      p_radius: radius
-    }) : [];
-    const hasVerifiedCache = Array.isArray(verified) && verified.length > 0;
     const fetchedAt = new Date().toISOString();
-    const displayCompanies = hasVerifiedCache
-      ? verified
-      : rawCompanies.map(company => ({
-        ...company, email: "", refreshed_at: fetchedAt, freshness_source: "live"
-      }));
+    const displayCompanies = result.source === "cache" ? rawCompanies : rawCompanies.map(company => ({
+      ...company, email: "", refreshed_at: fetchedAt, freshness_source: "live"
+    }));
     companyResults = uniqueSearchableCompanies(displayCompanies.map(normalizeCompany));
     renderCompanies();
-    source.textContent = quota.premium ? "Recherche Internet • Premium" : "Recherche Internet • " + (quota.used ?? "—") + "/" + (quota.limit ?? 3);
+    source.textContent = result.source === "cache"
+      ? "Base entreprises • sans crédit API"
+      : quota.premium ? "Recherche Internet • Premium" : "Recherche Internet • " + (quota.used ?? "—") + "/" + (quota.limit ?? 3);
     message.textContent = (companyResults.length
       ? companyResults.length + " entreprise" + (companyResults.length > 1 ? "s trouvées." : " trouvée.")
       : "Aucune entreprise trouvée pour ces critères.") +
-      (rawCompanies.length >= 100 || (Array.isArray(verified) && verified.length >= 100)
+      (rawCompanies.length >= 100
         ? " Au moins 100 fiches ont été récupérées : la liste peut être incomplète. Affinez la ville ou le rayon."
         : "");
+    if (result.source === "cache" && companyResults.length) {
+      message.append(document.createTextNode(" La liste peut être incomplète pour ce périmètre. "));
+      const completion = document.createElement("button");
+      completion.type = "button";
+      completion.className = "secondary compact";
+      completion.textContent = "Compléter par Internet (utilise le quota de recherche)";
+      completion.addEventListener("click", async () => {
+        if (companySearchRunning) return;
+        companySearchRunning = completion.disabled = true;
+        try { await searchCompanies({ complete: true }); }
+        catch (error) {
+          message.textContent = companySearchFallbackNotice(error?.message, companyResults.length);
+        }
+        finally { companySearchRunning = completion.disabled = false; }
+      });
+      message.append(completion);
+    }
     if (companyResults.some(company => company.email)) {
       await supabaseRpc("review_discovered_company_emails", { p_companies: companyResults });
     }

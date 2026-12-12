@@ -35,3 +35,5 @@ jobs:
           deno-version: v2.x
       - name: Validate job refresh Edge Function TypeScript
         run: deno check supabase/functions/job-market-refresh/index.ts
+      - name: Validate app services Edge Function TypeScript
+        run: deno check supabase/functions/app-services/index.ts

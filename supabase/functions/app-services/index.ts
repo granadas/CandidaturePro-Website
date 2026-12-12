@@ -52,12 +52,28 @@ Deno.serve(async (req) => {
     }
 
     if (action === "company_search") {
-      if (!locationKey) {
-        return json({ message: "Service de recherche non configuré." }, 500);
+      const complete = payload?.complete === true;
+      if (!complete) {
+        const radius = String(payload?.radius ?? "30");
+        let cached = await readCompanySearchCache("exact", payload);
+        if (!cached.length && /^([1-9]|[1-9][0-9]|100)$/.test(radius)) {
+          cached = await readCompanySearchCache("geocoded", payload);
+        }
+        if (!cached.length) cached = await readCompanySearchCache("reusable", payload);
+        if (cached.length) {
+          const quota = await consumeCompanySearchQuota(auth);
+          if (!quota.allowed) return json({
+            message: quota.message || "Limite mensuelle de recherches atteinte.", quota
+          }, 403);
+          return json({ companies: cached, source: "cache", quota }, 200);
+        }
       }
 
       if (!await globalApiCreditAvailable()) {
         return json({ message: "Le plafond mensuel global de 100 crédits API est atteint." }, 429);
+      }
+      if (!locationKey) {
+        return json({ message: "Service de recherche non configuré." }, 500);
       }
       // The monthly limit is enforced server-side. A modified browser or
       // desktop client cannot bypass it by calling this function directly.
@@ -70,7 +86,14 @@ Deno.serve(async (req) => {
       }
 
       const result = await companySearch(payload, locationKey, webKey, authResult.user.id);
-      return json({ ...result, quota }, 200);
+      let verified: any[] = [];
+      if (result.companies?.length) verified = await readCompanySearchCache("exact", payload);
+      return json({
+        ...result,
+        companies: verified.length ? verified : result.companies.map((company: any) => ({ ...company, email: "" })),
+        source: "internet",
+        quota
+      }, 200);
     }
 
     if (action === "job_search") {
@@ -991,6 +1014,16 @@ async function consumeCompanySearchQuota(auth: string) {
   return result;
 }
 
+async function readCompanySearchCache(mode: "exact" | "geocoded" | "reusable", payload: any) {
+  const result = await callCreditRpc("get_company_search_cache_for_service", {
+    p_mode: mode,
+    p_sector: String(payload?.sector ?? ""),
+    p_city: String(payload?.city ?? ""),
+    p_radius: String(payload?.radius ?? "30")
+  });
+  return Array.isArray(result) ? result : [];
+}
+
 // ---------------------------------------------------------------------------
 // Atomic global API credit reservations
 // ---------------------------------------------------------------------------
@@ -1190,7 +1223,11 @@ function json(body: unknown, status: number) {
   );
 }
 
-async function requireAuthenticatedUser(auth: string) {
+type AuthenticatedUserResult =
+  | { ok: true; user: { id: string } }
+  | { ok: false; response: Response };
+
+async function requireAuthenticatedUser(auth: string): Promise<AuthenticatedUserResult> {
 
   const supabaseUrl =
     Deno.env.get("SUPABASE_URL") ?? "";
