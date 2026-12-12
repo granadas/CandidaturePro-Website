@@ -67,10 +67,10 @@ test("public landing page declares the canonical homepage URL", () => {
 });
 
 test("the public landing page exposes share metadata and valid WebSite structured data", () => {
-  assert.match(home, /<meta property="og:url" content="https:\\/\\/candidaturepro\\.ch\\/"\\s*\\/?\\s*>/i);
-  assert.match(home, /<meta property="og:locale" content="fr_CH"\\s*\\/?\\s*>/i);
-  assert.match(home, /<meta name="twitter:card" content="summary"\\s*\\/?\\s*>/i);
-  const jsonLd = home.match(/<script type="application\\/ld\\+json">([\\s\\S]*?)<\\/script>/i)?.[1];
+  assert.match(home, /<meta property="og:url" content="https:\/\/candidaturepro\.ch\/"\s*\/?\s*>/i);
+  assert.match(home, /<meta property="og:locale" content="fr_CH"\s*\/?\s*>/i);
+  assert.match(home, /<meta name="twitter:card" content="summary"\s*\/?\s*>/i);
+  const jsonLd = home.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i)?.[1];
   assert.ok(jsonLd, "homepage must expose JSON-LD");
   const schema = JSON.parse(jsonLd);
   assert.equal(schema["@context"], "https://schema.org");
