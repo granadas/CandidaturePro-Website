@@ -40,7 +40,7 @@ test("robots.txt advertises a sitemap containing public pages only", () => {
   assert.match(robots, /Sitemap: https:\/\/candidaturepro\.ch\/sitemap\.xml/);
   assert.match(sitemap, /https:\/\/candidaturepro\.ch\/app\/cv-modeles/);
   assert.match(sitemap, /https:\/\/candidaturepro\.ch\/privacy/);
-  assert.match(sitemap, /https:\/\/candidaturepro\.ch\/cgv\.html/);
+  assert.match(sitemap, /https:\/\/candidaturepro\.ch\/cgv/);
   assert.doesNotMatch(sitemap, /\/app\/?(?:<|\s)/);
 });
 
