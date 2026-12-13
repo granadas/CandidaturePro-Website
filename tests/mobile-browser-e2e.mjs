@@ -598,7 +598,7 @@ test("inscription et Premium: accès aux documents légaux sans envoi ni paiemen
   await guestPage.locator("#guest-signup").click();
   await guestPage.locator("#signup-notice").waitFor({ state: "visible" });
   assert.equal(await guestPage.locator("#signup-notice a").count(), 2);
-  assert.equal(await guestPage.locator('#signup-notice a[href="../cgv.html"]').count(), 1);
+  assert.equal(await guestPage.locator('#signup-notice a[href="../cgv"]').count(), 1);
   assert.equal(await guestPage.locator('#signup-notice a[href="../privacy"]').count(), 1);
   assert.deepEqual(externalRequests, [], "le contrôle de l’inscription ne doit contacter aucun vrai backend");
   await assertNoHorizontalOverflow(guestPage, "notice légale à l’inscription en téléphone");
@@ -608,7 +608,7 @@ test("inscription et Premium: accès aux documents légaux sans envoi ni paiemen
   await page.locator("#menu-toggle").click();
   await page.locator('.sidebar .nav-item[data-view="premium"]').click();
   await page.waitForFunction(() => document.querySelector("#premium-view")?.classList.contains("active"));
-  assert.equal(await page.locator('#premium-view a[href="../cgv.html"]').count(), 1);
+  assert.equal(await page.locator('#premium-view a[href="../cgv"]').count(), 1);
   assert.equal(await page.locator('#premium-view a[href="../privacy"]').count(), 1);
   assert.equal(await page.locator("#premium-checkout").isVisible(), false,
     "aucun checkout public ne doit s’ouvrir pendant ce test");

@@ -42,19 +42,19 @@ test("privacy notice separates the current manual process from future Stripe pro
 });
 
 test("legal links are reachable from the footer, Premium offer, account and signup", () => {
-  assert.match(home, /href="\/cgv\.html">Conditions générales/);
+  assert.match(home, /href="\/cgv">Conditions générales/);
   assert.match(home, /href="\/privacy">Politique de confidentialité/);
-  assert.match(app, /href="\.\.\/cgv\.html">conditions générales/);
+  assert.match(app, /href="\.\.\/cgv">conditions générales/);
   assert.match(app, /href="\.\.\/privacy"[^>]*>politique de confidentialité/);
   assert.match(cgv, /href="\/privacy">politique de confidentialité/);
-  assert.match(privacy, /href="\/cgv\.html">Conditions générales de CandidaturePro/);
+  assert.match(privacy, /href="\/cgv">Conditions générales de CandidaturePro/);
 });
 
 test("CGV page is indexable, canonical and included in the sitemap", () => {
   assert.match(cgv, /<html lang="fr-CH">/);
-  assert.match(cgv, /<link rel="canonical" href="https:\/\/candidaturepro\.ch\/cgv\.html">/);
+  assert.match(cgv, /<link rel="canonical" href="https:\/\/candidaturepro\.ch\/cgv">/);
   assert.match(cgv, /<meta name="description" content="[^"]{70,160}">/);
   assert.equal((cgv.match(/<h1\b/gi) || []).length, 1);
-  assert.match(sitemap, /<loc>https:\/\/candidaturepro\.ch\/cgv\.html<\/loc><lastmod>2026-12-11<\/lastmod>/);
+  assert.match(sitemap, /<loc>https:\/\/candidaturepro\.ch\/cgv<\/loc><lastmod>2026-12-11<\/lastmod>/);
   assert.match(privacy, /<link rel="canonical" href="https:\/\/candidaturepro\.ch\/privacy">/);
 });
