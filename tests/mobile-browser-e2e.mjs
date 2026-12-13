@@ -565,7 +565,7 @@ test("galerie de modèles: navigation au clavier et pagination des aperçus", as
 
 test("pages légales: lecture mobile, liens réciproques et absence de débordement", async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 740 } });
-  await page.goto(baseUrl + "/cgv.html");
+  await page.goto(baseUrl + "/cgv");
   assert.equal(await page.locator("h1").textContent(), "Conditions générales de CandidaturePro");
   assert.equal(await page.locator("footer").getByRole("link", { name: "Politique de confidentialité" }).count(), 1);
   assert.match(await page.locator("main").innerText(), /14,99 CHF par mois, sans durée minimale d’engagement/);
@@ -598,7 +598,7 @@ test("inscription et Premium: accès aux documents légaux sans envoi ni paiemen
   await guestPage.locator("#guest-signup").click();
   await guestPage.locator("#signup-notice").waitFor({ state: "visible" });
   assert.equal(await guestPage.locator("#signup-notice a").count(), 2);
-  assert.equal(await guestPage.locator('#signup-notice a[href="../cgv.html"]').count(), 1);
+  assert.equal(await guestPage.locator('#signup-notice a[href="../cgv"]').count(), 1);
   assert.equal(await guestPage.locator('#signup-notice a[href="../privacy"]').count(), 1);
   assert.deepEqual(externalRequests, [], "le contrôle de l’inscription ne doit contacter aucun vrai backend");
   await assertNoHorizontalOverflow(guestPage, "notice légale à l’inscription en téléphone");
@@ -608,7 +608,7 @@ test("inscription et Premium: accès aux documents légaux sans envoi ni paiemen
   await page.locator("#menu-toggle").click();
   await page.locator('.sidebar .nav-item[data-view="premium"]').click();
   await page.waitForFunction(() => document.querySelector("#premium-view")?.classList.contains("active"));
-  assert.equal(await page.locator('#premium-view a[href="../cgv.html"]').count(), 1);
+  assert.equal(await page.locator('#premium-view a[href="../cgv"]').count(), 1);
   assert.equal(await page.locator('#premium-view a[href="../privacy"]').count(), 1);
   assert.equal(await page.locator("#premium-checkout").isVisible(), false,
     "aucun checkout public ne doit s’ouvrir pendant ce test");
