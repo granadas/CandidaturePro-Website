@@ -24,6 +24,12 @@ test("public Premium offer preserves the agreed price and describes current paym
   assert.doesNotMatch(home, /renouvelé automatiquement jusqu’à résiliation/);
 });
 
+test("public Premium comparison does not advertise unfinished CV templates as available", () => {
+  assert.match(home, /CV avancés \/ ATS/);
+  assert.match(home, /En finalisation/);
+  assert.match(home, /Les modèles CV avancés ne sont pas encore inclus dans Premium/);
+});
+
 test("public quota copy preserves the free monthly offer and explains the shared premium ceiling", () => {
   assert.match(home, /3 recherches par mois au total/);
   assert.match(app, /Free : 3 recherches\/mois au total/);
