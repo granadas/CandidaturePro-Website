@@ -565,7 +565,7 @@ test("galerie de modèles: navigation au clavier et pagination des aperçus", as
 
 test("pages légales: lecture mobile, liens réciproques et absence de débordement", async () => {
   const page = await browser.newPage({ viewport: { width: 320, height: 740 } });
-  await page.goto(baseUrl + "/cgv");
+  await page.goto(baseUrl + "/cgv.html");
   assert.equal(await page.locator("h1").textContent(), "Conditions générales de CandidaturePro");
   assert.equal(await page.locator("footer").getByRole("link", { name: "Politique de confidentialité" }).count(), 1);
   assert.match(await page.locator("main").innerText(), /14,99 CHF par mois, sans durée minimale d’engagement/);
