@@ -63,6 +63,9 @@ test("production SQL corrections preserve Premium and server-only cache rules in
     "CREATE FUNCTION public.remember_company_search(p_sector text, p_city text, p_radius text, p_companies jsonb) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public' AS $old$ BEGIN IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentification requise'; END IF; RETURN 0; END; $old$;",
     "CREATE FUNCTION public.remember_geocoded_company_search(p_sector text, p_city text, p_radius text, p_companies jsonb, p_center jsonb) RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'auth', 'pg_temp' AS $old$ BEGIN IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentification requise'; END IF; RETURN 0; END; $old$;",
     "CREATE FUNCTION public.remember_company_directory(text, text, text, text, text) RETURNS boolean LANGUAGE sql AS $old$ SELECT true $old$;",
+    "CREATE FUNCTION public.get_cached_company_search(text, text, text) RETURNS integer LANGUAGE sql AS $old$ SELECT NULL::integer $old$;",
+    "CREATE FUNCTION public.get_geocoded_company_search(text, text, text) RETURNS integer LANGUAGE sql AS $old$ SELECT NULL::integer $old$;",
+    "CREATE FUNCTION public.get_reusable_company_search(text, text, text) RETURNS integer LANGUAGE sql AS $old$ SELECT NULL::integer $old$;",
     "REVOKE EXECUTE ON FUNCTION public.remember_company_search(text, text, text, jsonb), public.remember_geocoded_company_search(text, text, text, jsonb, jsonb), public.remember_company_directory(text, text, text, text, text) FROM PUBLIC, anon, authenticated;",
     "GRANT EXECUTE ON FUNCTION public.remember_company_search(text, text, text, jsonb), public.remember_geocoded_company_search(text, text, text, jsonb, jsonb), public.remember_company_directory(text, text, text, text, text) TO service_role;",
     "CREATE TABLE public.profiles (id uuid PRIMARY KEY, plan text NOT NULL, premium_until timestamptz);",
@@ -91,6 +94,11 @@ test("production SQL corrections preserve Premium and server-only cache rules in
   ).pathname;
   psql(["-f", cacheMigration]);
   psql(["-f", cvMigration]);
+  const quotaCacheMigration = new URL(
+    "../supabase/migrations/20261211130000_route_company_search_cache_through_server.sql",
+    import.meta.url
+  ).pathname;
+  psql(["-f", quotaCacheMigration]);
 
   const cachePrivileges = psql(["-A", "-t", "-c", [
     "SELECT bool_and(",
@@ -106,6 +114,29 @@ test("production SQL corrections preserve Premium and server-only cache rules in
     ")"
   ].join("\n")]).trim();
   assert.equal(cachePrivileges, "t", "cache write grants must remain service_role-only");
+
+  const quotaCachePrivileges = psql(["-A", "-t", "-c", [
+    "SELECT has_function_privilege('service_role', 'public.get_company_search_cache_for_service(text,text,text,text)', 'EXECUTE')",
+    "AND NOT has_function_privilege('authenticated', 'public.get_company_search_cache_for_service(text,text,text,text)', 'EXECUTE')",
+    "AND NOT has_function_privilege('anon', 'public.get_company_search_cache_for_service(text,text,text,text)', 'EXECUTE')",
+    "AND NOT has_function_privilege('authenticated', 'public.get_cached_company_search(text,text,text)', 'EXECUTE')",
+    "AND NOT has_function_privilege('authenticated', 'public.get_geocoded_company_search(text,text,text)', 'EXECUTE')",
+    "AND NOT has_function_privilege('authenticated', 'public.get_reusable_company_search(text,text,text)', 'EXECUTE')"
+  ].join("\n")]).trim();
+  assert.equal(quotaCachePrivileges, "t", "only app-services may read cache through the new RPC");
+  const quotaCacheRead = psql(["-c", [
+    "BEGIN;",
+    "SET LOCAL ROLE service_role;",
+    "SET LOCAL request.jwt.claims = '{\"role\":\"service_role\"}';",
+    "SELECT count(*) FROM public.get_company_search_cache_for_service('exact', 'fixture-sector', 'Fixture City', '10');",
+    "ROLLBACK;"
+  ].join("\n")]);
+  assert.match(quotaCacheRead, /\n\s*0\s*\n/);
+  expectDenied([
+    "SET ROLE authenticated;",
+    "SET request.jwt.claim.role = 'authenticated';",
+    "SELECT count(*) FROM public.get_company_search_cache_for_service('exact', 'fixture-sector', 'Fixture City', '10');"
+  ].join("\n"), /permission denied/i);
 
   const cacheWrite = [
     "BEGIN;",

@@ -77,9 +77,13 @@ test("a cache write failure cannot discard successful company search results", (
   assert.match(writeBlock, /catch \(error\)\s*\{[\s\S]*console\.error\("Company search completed but cache write failed"/);
 });
 
-test("provider results remain visible if the shared cache is unavailable, without exposing unverified email contacts", () => {
-  assert.match(app, /const hasVerifiedCache = Array\.isArray\(verified\) && verified\.length > 0/);
-  assert.match(app, /const displayCompanies = hasVerifiedCache/);
-  assert.match(app, /rawCompanies\.map\(company => \(\{\s*\.\.\.company,\s*email: "",\s*refreshed_at: fetchedAt,\s*freshness_source: "live"\s*\}\)\)/);
+test("company cache reads are server-side and provider results never expose unverified email contacts", () => {
+  assert.doesNotMatch(app, /supabaseRpc\("get_cached_company_search"/);
+  assert.doesNotMatch(app, /supabaseRpc\("get_geocoded_company_search"/);
+  assert.doesNotMatch(app, /supabaseRpc\("get_reusable_company_search"/);
+  assert.match(edge, /readCompanySearchCache\("exact", payload\)/);
+  assert.match(edge, /source: "cache"/);
+  assert.match(edge, /email: ""/);
+  assert.match(app, /result\.source === "cache" \? rawCompanies/);
   assert.match(app, /companyResults = uniqueSearchableCompanies\(displayCompanies\.map\(normalizeCompany\)\)/);
 });
