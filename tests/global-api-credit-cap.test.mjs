@@ -16,7 +16,7 @@ test("both providers and offer refresh use one advisory-locked 100-credit budget
 
 test("each paid provider request is reserved before dispatch", () => {
   assert.match(appServices, /reserve_provider_credit_usage/);
-  assert.match(appServices, /global_api_credit_available/);
+  assert.match(appServices, /provider_api_credit_available/);
   assert.doesNotMatch(appServices, /recordProviderCreditUsage/);
   assert.doesNotMatch(appServices, /async function jobSearch/);
   assert.match(appServices, /await reserveProviderCreditUsage\(userId, "geoapify", "geocoding"\);\s+const geo = await fetch/);

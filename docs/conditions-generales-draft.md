@@ -7,7 +7,7 @@ Version : 0.1
 
 ## Informations à compléter avant publication
 
-- Identité juridique de l’exploitant (nom ou raison sociale) et adresse de contact postale. L’adresse e-mail `jobrufali@gmail.com` est déjà affichée comme contact, mais elle ne suffit pas à identifier l’exploitant.
+- Identité juridique de l’exploitant (nom ou raison sociale) et adresse de contact postale. L’adresse e-mail `jobrufali@gmail.com` est déjà affichée comme contact, mais elle ne suffit pas à identifier l’exploitant. Des coordonnées existent dans le compte Stripe, mais leur présence interne ne confirme pas qu’elles sont destinées à être publiées; ne pas les recopier comme adresse publique avant confirmation de l’exploitant.
 - Confirmation du statut TVA et du caractère toutes taxes comprises du tarif de CHF 14.99.
 - Modalités actuelles de paiement et date de début d’un accès Premium activé manuellement.
 - Pour un futur abonnement en ligne : date de facturation, renouvellement, moyen et délai de résiliation, traitement des remboursements et confirmation de commande.

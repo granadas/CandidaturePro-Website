@@ -34,4 +34,11 @@ jobs:
         with:
           deno-version: v2.x
       - name: Validate job refresh Edge Function TypeScript
-        run: deno check supabase/functions/job-market-refresh/index.ts
+        run: |
+          deno check supabase/functions/job-market-refresh/index.ts
+          deno check supabase/functions/app-services/index.ts
+          deno check supabase/functions/generate-motivation-letter/index.ts
+          deno check supabase/functions/generate-interview-prep/index.ts
+          deno check supabase/functions/gemini-smart-reply/index.ts
+          deno check supabase/functions/generate-application-reply/index.ts
+          deno check supabase/functions/smart-reply/index.ts

@@ -993,10 +993,10 @@
 
   function companySearchFallbackNotice(errorMessage, resultCount) {
     const message = String(errorMessage || "Service temporairement indisponible.");
-    if (!/plafond mensuel global de 100 crédits API (?:est )?atteint/i.test(message)) return message;
+    if (!/plafond mensuel (?:global de 100 crédits API|du pool API)[\s\S]*atteint/i.test(message)) return message;
     return resultCount > 0
-      ? "Plafond des recherches externes atteint. Les résultats de la base restent affichés; ils pourront être complétés au prochain renouvellement mensuel du budget."
-      : "Plafond des recherches externes atteint et aucun résultat local pour ces critères. Réessayez après le prochain renouvellement mensuel du budget.";
+      ? "Plafond des recherches externes de cette catégorie atteint. Les résultats de la base restent affichés sans frais et pourront être complétés au prochain renouvellement mensuel du budget."
+      : "Plafond des recherches externes de cette catégorie atteint. Aucun résultat local n’est disponible pour ces critères; réessayez après le renouvellement mensuel du budget.";
   }
 
   function isSearchableCompany(company) {
@@ -1075,90 +1075,46 @@
     const sector = document.querySelector("#company-sector").value.trim();
     const city = document.querySelector("#company-city").value.trim();
     const radius = document.querySelector("#company-radius").value;
-    message.textContent = "Recherche dans la base entreprises…";
+    message.textContent = complete ? "Recherche Internet en cours…" : "Recherche dans la base entreprises…";
     source.textContent = "";
-
-    const cached = await supabaseRpc("get_cached_company_search", {
-      p_sector: sector,
-      p_city: city,
-      p_radius: radius
-    });
-    const cachedCompanies = Array.isArray(cached) ? cached.map(normalizeCompany) : [];
-    const usableCachedCompanies = uniqueSearchableCompanies(cachedCompanies);
-    // A fresh cache containing only excluded/invalid entries must not block discovery.
-    if (usableCachedCompanies.length && !complete) {
-      companyResults = usableCachedCompanies;
-      renderCompanies();
-      source.textContent = "Base entreprises • sans crédit API";
-      message.textContent = companyResults.length + " entreprise" + (companyResults.length > 1 ? "s trouvées." : " trouvée.") +
-        (cachedCompanies.length >= 100 ? " Au moins 100 fiches ont été récupérées : la liste peut être incomplète. Affinez la ville ou le rayon." : "");
-      await supabaseRpc("record_company_search_event", { p_sector: sector || "Tous les secteurs", p_city: city });
-      return;
-    }
-
-    if (!complete) {
-      const geographic = await supabaseRpc("get_geocoded_company_search", {
-        p_sector: sector, p_city: city, p_radius: radius
-      });
-      const reusable = Array.isArray(geographic) && geographic.length ? geographic :
-        await supabaseRpc("get_reusable_company_search", {
-          p_sector: sector, p_city: city, p_radius: radius
-        });
-      const known = uniqueSearchableCompanies((Array.isArray(reusable) ? reusable : []).map(normalizeCompany));
-      if (known.length) {
-        companyResults = known;
-        renderCompanies();
-        source.textContent = "Base entreprises • sans crédit API";
-        message.textContent = known.length + " entreprise(s) enregistrée(s) dans ce périmètre. " +
-          "La liste peut être incomplète pour ce rayon. ";
-        const completion = document.createElement("button");
-        completion.type = "button";
-        completion.className = "secondary compact";
-        completion.textContent = "Compléter par Internet (utilise le quota de recherche)";
-        completion.addEventListener("click", async () => {
-          if (companySearchRunning) return;
-          companySearchRunning = completion.disabled = true;
-          try { await searchCompanies({ complete: true }); }
-          catch (error) {
-            message.textContent = companySearchFallbackNotice(error?.message, companyResults.length);
-          }
-          finally { companySearchRunning = completion.disabled = false; }
-        });
-        message.append(completion);
-        await supabaseRpc("record_company_search_event", { p_sector: sector || "Tous les secteurs", p_city: city });
-        return;
-      }
-    }
-
-    message.textContent = "Recherche Internet en cours…";
     const result = await invokeEdgeFunction("app-services", {
       action: "company_search",
-      payload: { sector, city, radius }
+      payload: { sector, city, radius, complete }
     });
     const quota = result.quota || {};
     const rawCompanies = Array.isArray(result.companies) ? result.companies : [];
-    // app-services writes provider-validated results to the shared cache server-side.
-    const verified = rawCompanies.length ? await supabaseRpc("get_cached_company_search", {
-      p_sector: sector,
-      p_city: city,
-      p_radius: radius
-    }) : [];
-    const hasVerifiedCache = Array.isArray(verified) && verified.length > 0;
     const fetchedAt = new Date().toISOString();
-    const displayCompanies = hasVerifiedCache
-      ? verified
-      : rawCompanies.map(company => ({
-        ...company, email: "", refreshed_at: fetchedAt, freshness_source: "live"
-      }));
+    const displayCompanies = result.source === "cache" ? rawCompanies : rawCompanies.map(company => ({
+      ...company, email: "", refreshed_at: fetchedAt, freshness_source: "live"
+    }));
     companyResults = uniqueSearchableCompanies(displayCompanies.map(normalizeCompany));
     renderCompanies();
-    source.textContent = quota.premium ? "Recherche Internet • Premium" : "Recherche Internet • " + (quota.used ?? "—") + "/" + (quota.limit ?? 3);
+    source.textContent = result.source === "cache"
+      ? "Base entreprises • sans crédit API"
+      : quota.premium ? "Recherche Internet • Premium" : "Recherche Internet • " + (quota.used ?? "—") + "/" + (quota.limit ?? 3);
     message.textContent = (companyResults.length
       ? companyResults.length + " entreprise" + (companyResults.length > 1 ? "s trouvées." : " trouvée.")
       : "Aucune entreprise trouvée pour ces critères.") +
-      (rawCompanies.length >= 100 || (Array.isArray(verified) && verified.length >= 100)
+      (rawCompanies.length >= 100
         ? " Au moins 100 fiches ont été récupérées : la liste peut être incomplète. Affinez la ville ou le rayon."
         : "");
+    if (result.source === "cache" && companyResults.length) {
+      message.append(document.createTextNode(" La liste peut être incomplète pour ce périmètre. "));
+      const completion = document.createElement("button");
+      completion.type = "button";
+      completion.className = "secondary compact";
+      completion.textContent = "Compléter par Internet (utilise le quota de recherche)";
+      completion.addEventListener("click", async () => {
+        if (companySearchRunning) return;
+        companySearchRunning = completion.disabled = true;
+        try { await searchCompanies({ complete: true }); }
+        catch (error) {
+          message.textContent = companySearchFallbackNotice(error?.message, companyResults.length);
+        }
+        finally { companySearchRunning = completion.disabled = false; }
+      });
+      message.append(completion);
+    }
     if (companyResults.some(company => company.email)) {
       await supabaseRpc("review_discovered_company_emails", { p_companies: companyResults });
     }
@@ -2216,6 +2172,30 @@
     adminResults.prepend(warning);
   }
 
+  function geminiBudgetAlertState(rows) {
+    const state = Array.isArray(rows) ? rows[0] : null;
+    if (!state || typeof state.enabled !== "boolean" || !Number.isSafeInteger(Number(state.budget_micro_usd)) ||
+        !Number.isSafeInteger(Number(state.remaining_micro_usd))) return null;
+    if (state.overrun_alert === true) return { kind: "overrun", remaining: Number(state.remaining_micro_usd) };
+    if (state.threshold_alert === true) return { kind: "threshold", remaining: Number(state.remaining_micro_usd) };
+    return null;
+  }
+
+  function renderGeminiBudgetAlert(rows) {
+    const state = geminiBudgetAlertState(rows);
+    if (!state) return;
+    const warning = document.createElement("p");
+    warning.className = "admin-credit-alert";
+    warning.setAttribute("role", "alert");
+    const remaining = new Intl.NumberFormat("fr-CH", {
+      style: "currency", currency: "USD", maximumFractionDigits: 2
+    }).format(state.remaining / 1000000);
+    warning.textContent = state.kind === "overrun"
+      ? "Arrêt d’urgence Gemini : une réponse a dépassé sa réservation. Gemini reste désactivé. Budget restant affiché : " + remaining + "."
+      : "Alerte Gemini : au moins 80 % du budget mensuel est engagé. Budget restant : " + remaining + ".";
+    adminResults.prepend(warning);
+  }
+
   function appendUserActivity(card, row, current) {
     const actions = document.createElement("div");
     actions.className = "batch-actions";
@@ -2543,6 +2523,10 @@
             ]);
             if (current()) renderCreditAlert(providerStats, refreshStats);
           } catch { /* The normal credit breakdown stays available. */ }
+          try {
+            const geminiBudget = await supabaseRpc("admin_get_gemini_budget_status", {});
+            if (current()) renderGeminiBudgetAlert(geminiBudget);
+          } catch { /* Gemini alerts appear after the budget migration is approved and deployed. */ }
         }
         return;
       }

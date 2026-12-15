@@ -27,7 +27,11 @@ Deno.serve(async (req) => {
     const { action, payload } = await req.json();
 
     if (["active_session_claim", "active_session_check", "active_session_close"].includes(action)) {
-      const rolloutEnabled = Deno.env.get("SINGLE_DEVICE_SESSION_ENABLED") === "true";
+      // Keep session replacement explicitly disabled in this deployable bundle.
+      // Re-enable only in a separately reviewed rollout after the server RPCs
+      // and production migration state have been approved and verified.
+      const SINGLE_DEVICE_SESSION_ENABLED = false;
+      const rolloutEnabled = SINGLE_DEVICE_SESSION_ENABLED;
       const rolloutUsers = (Deno.env.get("SINGLE_DEVICE_SESSION_USER_IDS") ?? "")
         .split(",").map(value => value.trim()).filter(Boolean);
       const userEnabled = rolloutEnabled && (!rolloutUsers.length || rolloutUsers.includes(authResult.user.id));
@@ -52,12 +56,29 @@ Deno.serve(async (req) => {
     }
 
     if (action === "company_search") {
+      const complete = payload?.complete === true;
+      if (!complete) {
+        const radius = String(payload?.radius ?? "30");
+        let cached = await readCompanySearchCache("exact", payload);
+        if (!cached.length && /^([1-9]|[1-9][0-9]|100)$/.test(radius)) {
+          cached = await readCompanySearchCache("geocoded", payload);
+        }
+        if (!cached.length) cached = await readCompanySearchCache("reusable", payload);
+        if (cached.length) {
+          const quota = await consumeCompanySearchQuota(auth);
+          if (!quota.allowed) return json({
+            message: quota.message || "Limite mensuelle de recherches atteinte.", quota
+          }, 403);
+          return json({ companies: cached, source: "cache", quota }, 200);
+        }
+      }
+
       if (!locationKey) {
         return json({ message: "Service de recherche non configuré." }, 500);
       }
 
-      if (!await globalApiCreditAvailable()) {
-        return json({ message: "Le plafond mensuel global de 100 crédits API est atteint." }, 429);
+      if (!await providerApiCreditAvailable(authResult.user.id)) {
+        return json({ message: "Plafond mensuel du pool API de cette catégorie atteint. Les recherches dans la base locale restent disponibles sans frais." }, 429);
       }
       // The monthly limit is enforced server-side. A modified browser or
       // desktop client cannot bypass it by calling this function directly.
@@ -70,7 +91,14 @@ Deno.serve(async (req) => {
       }
 
       const result = await companySearch(payload, locationKey, webKey, authResult.user.id);
-      return json({ ...result, quota }, 200);
+      let verified: any[] = [];
+      if (result.companies?.length) verified = await readCompanySearchCache("exact", payload);
+      return json({
+        ...result,
+        companies: verified.length ? verified : result.companies.map((company: any) => ({ ...company, email: "" })),
+        source: "internet",
+        quota
+      }, 200);
     }
 
     if (action === "job_search") {
@@ -87,8 +115,8 @@ Deno.serve(async (req) => {
         return json({ message: "Service de recherche non configuré." }, 500);
       }
 
-      if (!await globalApiCreditAvailable()) {
-        return json({ message: "Le plafond mensuel global de 100 crédits API est atteint." }, 429);
+      if (!await providerApiCreditAvailable(authResult.user.id)) {
+        return json({ message: "Plafond mensuel du pool API de cette catégorie atteint. Les recherches dans la base locale restent disponibles sans frais." }, 429);
       }
       // Every paid internet lookup shares the same monthly allowance as the
       // initial company search. Free accounts get three total, not three per
@@ -108,12 +136,13 @@ Deno.serve(async (req) => {
 
   } catch (e) {
     console.error(e);
-    const message = e instanceof Error && e.message === "GLOBAL_CREDIT_LIMIT"
-      ? "Le plafond mensuel global de 100 crédits API est atteint."
+    const isCreditLimit = e instanceof Error && e.message === "GLOBAL_CREDIT_LIMIT";
+    const message = isCreditLimit
+      ? "Plafond mensuel du pool API de cette catégorie atteint. Les recherches dans la base locale restent disponibles sans frais."
       : e instanceof Error && e.message.startsWith("job_search:")
         ? e.message.substring("job_search:".length)
         : "Service temporairement indisponible.";
-    return json({ message }, 500);
+    return json({ message }, isCreditLimit ? 429 : 500);
   }
 });
 
@@ -991,6 +1020,16 @@ async function consumeCompanySearchQuota(auth: string) {
   return result;
 }
 
+async function readCompanySearchCache(mode: "exact" | "geocoded" | "reusable", payload: any) {
+  const result = await callCreditRpc("get_company_search_cache_for_service", {
+    p_mode: mode,
+    p_sector: String(payload?.sector ?? ""),
+    p_city: String(payload?.city ?? ""),
+    p_radius: String(payload?.radius ?? "30")
+  });
+  return Array.isArray(result) ? result : [];
+}
+
 // ---------------------------------------------------------------------------
 // Atomic global API credit reservations
 // ---------------------------------------------------------------------------
@@ -1016,8 +1055,8 @@ async function callCreditRpc(name: string, body: Record<string, unknown> = {}) {
   return response.json();
 }
 
-async function globalApiCreditAvailable(): Promise<boolean> {
-  const result = await callCreditRpc("global_api_credit_available");
+async function providerApiCreditAvailable(userId: string): Promise<boolean> {
+  const result = await callCreditRpc("provider_api_credit_available", { p_user_id: userId });
   return result === true;
 }
 
@@ -1190,7 +1229,11 @@ function json(body: unknown, status: number) {
   );
 }
 
-async function requireAuthenticatedUser(auth: string) {
+type AuthenticatedUserResult =
+  | { ok: true; user: { id: string } }
+  | { ok: false; response: Response };
+
+async function requireAuthenticatedUser(auth: string): Promise<AuthenticatedUserResult> {
 
   const supabaseUrl =
     Deno.env.get("SUPABASE_URL") ?? "";
